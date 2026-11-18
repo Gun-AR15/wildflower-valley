@@ -6,6 +6,8 @@ Run `node server.cjs` and open http://localhost:4183. No installation or build i
 
 The home page links to `game.html` and `learn.html`. The small Menu box returns to the home page. Learning includes a clickable anatomy diagram, coat colors, care and behavior lessons, and a three-question quiz. Further reading links to the British Horse Society, RSPCA, World Horse Welfare, and the American Museum of Natural History.
 
+`care.html` is a second game, Clover Cottage. Give hay and water, brush mud away, lather with a sponge, and rinse. Then style the mane and tail separately with braids, add bows to either or both, and choose ribbon colors. Drag tools across the 3D horse or use the keyboard-accessible Apply tool button. Turn the horse, finish the makeover, or download a portrait. Care and style save separately from exploration progress, without spending coins. An illustrated mode supports the same care buttons and styling if WebGL cannot initialize. Run both suites with `node --test tests/game.test.cjs tests/care.test.cjs`.
+
 - WASD / arrow keys: move. Shift: gallop. Space: jump.
 - Gallop toward the river and press Space near the bank for a longer leap. Short jumps do not cross the water; an unfinished crossing returns you to the bank.
 - Scroll to zoom the 3D camera. WebGL graphics include an animated horse, textured coats, grass, woodland, water, sunlight, and shadows. The illustrated view remains available automatically if 3D cannot initialize.

@@ -3,7 +3,7 @@ import * as THREE from './vendor/three.module.js';
 // World distances use the same map as the game, at thirty map units per metre.
 export function createValleyRenderer(canvas, world) {
   const S=1/30, scene=new THREE.Scene();
-  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,preserveDrawingBuffer:!!world.care,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
@@ -60,7 +60,7 @@ export function createValleyRenderer(canvas, world) {
   instances(new THREE.ConeGeometry(1,1,9),leaf,pines);
   function onTrail(x,z){if(Math.abs(x-(440+Math.sin(z/260)*80))<80)return true;if(Math.hypot((x-2070)/1.55,z-1440)<105)return true;const oval=Math.hypot((x-1920)/350,(z-570)/245);return Math.abs(oval-1)<.09;}
   const blades=[],flowerHeads=[];
-  for(let i=0;i<23000;i++){const x=30+random()*2540,z=30+random()*2040;if(onTrail(x,z))continue;const h=.08+random()*.23;blades.push({p:[x*S,h*.5,z*S],s:[.025+random()*.025,h,1],r:[-.15,random()*Math.PI,random()*.3],color:['#788d4b','#8e9c59','#617b42','#a1aa64'][i%4]});if(i%35===0)flowerHeads.push({p:[x*S,h,z*S],s:[.045,.035,.045],color:['#eee4c0','#b9a7c1','#e9d2d2','#d7c77f'][i%4]});}
+  for(let i=0;i<(world.care?8000:23000);i++){const x=30+random()*2540,z=30+random()*2040;if(onTrail(x,z))continue;const h=.08+random()*.23;blades.push({p:[x*S,h*.5,z*S],s:[.025+random()*.025,h,1],r:[-.15,random()*Math.PI,random()*.3],color:['#788d4b','#8e9c59','#617b42','#a1aa64'][i%4]});if(i%35===0)flowerHeads.push({p:[x*S,h,z*S],s:[.045,.035,.045],color:['#eee4c0','#b9a7c1','#e9d2d2','#d7c77f'][i%4]});}
   const grassMaterial=mat('#ffffff',{side:THREE.DoubleSide});
   grassMaterial.onBeforeCompile=shader=>{shader.uniforms.windTime={value:0};shader.vertexShader='uniform float windTime;\n'+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.x += sin(windTime * 1.7 + instanceMatrix[3].x * 1.8 + instanceMatrix[3].z) * 0.19 * (position.y + 0.5);');grassMaterial.userData.shader=shader;};
   instances(new THREE.PlaneGeometry(1,1),grassMaterial,blades);instances(lowSphere,mat('#ffffff'),flowerHeads);
@@ -93,7 +93,7 @@ export function createValleyRenderer(canvas, world) {
     const hair=mat('#30322d',{roughness:.93});
     for(let i=0;i<26;i++){const t=i/25;const strand=curve(body,[[.54+t*.55,2.03+t*.88,0],[.46+t*.58,2.05+t*.84,.05],[.4+t*.61,1.89+t*.88,.13]],.018+random()*.013,hair);maneParts.push(strand);}
     const forelock=curve(body,[[1.12,2.98,0],[1.34,2.98,.03],[1.43,2.82,.06]],.065,hair);maneParts.push(forelock);
-    const tail=new THREE.Group();tail.position.set(-1.12,1.96,0);body.add(tail);for(let i=0;i<16;i++){const z=(random()-.5)*.15;const strand=curve(tail,[[0,0,z],[-.36,-.25,z],[-.44,-.82,z+.05],[-.39,-1.18,z+.11]],.025,hair);maneParts.push(strand);}
+    const tail=new THREE.Group();tail.position.set(-1.12,1.96,0);body.add(tail);for(let i=0;i<16;i++){const z=(random()-.5)*.15;const strand=curve(tail,[[0,0,z],[-.36,-.25,z],[-.44,-.82,z+.05],[-.39,-1.18,z+.11]],.025,hair);strand.userData.tail=true;maneParts.push(strand);}
     const rider=makePerson('#ba7a57');rider.position.set(-.12,2.17,0);rider.scale.setScalar(.85);rider.visible=false;body.add(rider);
     // Seated rider legs drape to either side of the horse.
     rider.userData.legs.forEach((l,i)=>{l.rotation.x=i?-.85:.85;l.rotation.z=.45;});
@@ -117,17 +117,48 @@ export function createValleyRenderer(canvas, world) {
     scene.add(root);return {root,body,legs,type};
   }
   const animalModels=world.animals.map(a=>makeAnimal(a.type));const opponents=['deer','wolf','rabbit'].map(makeAnimal);
+  let careExtras=null;
+  if(world.care){
+    const center=new THREE.Group();center.position.set(1100*S,0,1500*S);scene.add(center);
+    const boards=mat('#9a7c60'),cream=mat('#d5c8a8'),roofMat=mat('#706f63');
+    mesh(center,box,cream,[0,2.1,-6],[12,4.2,.25]);
+    for(const x of [-5.8,-2.3,2.3,5.8])mesh(center,box,boards,[x,2.15,-5.75],[.2,4.4,.25]);
+    mesh(center,box,boards,[0,3.5,-5.72],[12,.18,.25]);
+    const roof=mesh(center,box,roofMat,[0,4.45,-6.7],[13,.25,4]);roof.rotation.x=.15;
+    for(const x of [-3.8,3.8]){mesh(center,box,boards,[x,1.7,-5.7],[2.1,3.4,.18]);for(let i=0;i<8;i++)mesh(center,box,wood,[x-.92+i*.26,1.7,-5.58],[.018,3.2,.025]);bone(center,[x-1,.15,-5.45],[x+1,3.2,-5.45],.04,.04,wood);}
+    for(const x of [-5,5]){for(let i=0;i<4;i++)mesh(center,box,wood,[x,.65,-4+i*1.5],[.14,1.3,.14]);for(const y of [.4,.9])bone(center,[x,y,-4],[x,y,.5],.05,.05,wood);}
+    const straw=mat('#c5ae68');mesh(center,box,straw,[-3.2,.42,-1.5],[1.2,.8,.8]);for(const x of [-3.6,-2.9])mesh(center,box,wood,[x,.43,-1.5],[.035,.85,.85]);
+    const trough=mesh(center,new THREE.CylinderGeometry(.62,.48,.65,18),mat('#7e8d86'),[3.2,.35,-1.6]);mesh(center,new THREE.CircleGeometry(.54,24),waterMaterial,[3.2,.69,-1.6]).rotation.x=-Math.PI/2;
+    // Mud and lather sit on the horse's coat, so they turn with the horse.
+    const mud=[],foam=[],mudMat=mat('#6a5038'),foamMat=mat('#fffdf0',{roughness:.35});
+    for(let i=0;i<24;i++){const x=-.8+random()*1.6,y=1.58+random()*.38,z=.4*Math.sqrt(Math.max(.15,1-(x/1.1)**2-((y-1.78)/.53)**2))+.012;const m=ell(horse.body,mudMat,x,y,z,.045+random()*.085,.025+random()*.06,.009);m.userData.base=m.scale.clone();mud.push(m);}
+    for(let i=0;i<45;i++){const x=-1+random()*2,y=1.5+random()*.68,z=.35+random()*.12;const m=ell(horse.body,foamMat,x,y,z,.025+random()*.05,.03+random()*.045,.03+random()*.04);m.userData.base=m.scale.clone();foam.push(m);}
+    const braidedMane=new THREE.Group();horse.body.add(braidedMane);const braidedTail=new THREE.Group();horse.tail.add(braidedTail);const braidMat=mat('#45463c');
+    for(let braid=0;braid<3;braid++){
+      const points=[];for(let j=0;j<=45;j++){const t=j/45,angle=t*Math.PI*18+braid*Math.PI*2/3;points.push([.51+t*.63+Math.sin(angle)*.035,2.05+t*.88+Math.cos(angle)*.035,.13]);}curve(braidedMane,points,.025,braidMat);
+      const tailPoints=[];for(let j=0;j<=60;j++){const t=j/60,angle=t*Math.PI*14+braid*Math.PI*2/3;tailPoints.push([-.05-t*.3+Math.sin(angle)*.052,-t*1.1,.07+Math.cos(angle)*.052]);}curve(braidedTail,tailPoints,.035,braidMat);
+    }
+    for(let i=0;i<6;i++){const t=i/5;ell(braidedMane,braidMat,.54+t*.56,2.08+t*.82,.15,.075,.06,.055);}
+    function bow(parent,x,y,z,scale=1){const group=new THREE.Group();group.position.set(x,y,z);group.scale.setScalar(scale);parent.add(group);const material=mat('#d88aa0',{roughness:.5});for(const s of [-1,1]){const loop=ell(group,material,s*.12,0,0,.14,.095,.045);loop.rotation.z=s*.35;const ribbon=mesh(group,box,material,[s*.055,-.14,0],[.085,.23,.025]);ribbon.rotation.z=s*-.25;}ell(group,material,0,0,.035,.055,.055,.04);return group;}
+    const maneBow=bow(horse.body,1.03,2.78,.25,.9),tailBow=bow(horse.tail,-.08,-.08,.17,1.2);
+    const applicator=new THREE.Group();horse.root.add(applicator);mesh(applicator,box,mat('#91a780'),[0,0,0],[.28,.12,.15]);for(let i=0;i<5;i++)mesh(applicator,box,mat('#bba47d'),[-.1+i*.05,-.08,0],[.025,.08,.14]);applicator.visible=false;
+    const drops=[];for(let i=0;i<22;i++){const d=ell(horse.root,mat('#b4e1df',{transparent:true,opacity:.65,roughness:.15}),0,0,0,.015,.05,.015);d.visible=false;drops.push(d);}
+    careExtras={mud,foam,braidedMane,braidedTail,maneBow,tailBow,applicator,drops,straw,trough};
+  }
+  const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
   let distance=13,lastWidth=0,lastHeight=0,lastTime=0;
   world.input.addEventListener('wheel',event=>{event.preventDefault();distance=THREE.MathUtils.clamp(distance+event.deltaY*.008,8,23);},{passive:false});
   function animateAnimal(model,a,t){model.root.position.set(a.x*S,0,a.y*S);model.root.rotation.y=-a.dir;model.legs.forEach((l,i)=>{if(model.type==='bird')l.rotation.x=Math.sin(t*9)*(i?1:-1)*.7;else l.rotation.z=Math.sin(a.step+i%2*Math.PI)*.35;});if(model.type==='frog')model.body.position.y=Math.max(0,Math.sin(t*3))* .08;}
   return {
+    hitTest(clientX,clientY){const rect=canvas.getBoundingClientRect();pointer.set((clientX-rect.left)/rect.width*2-1,-(clientY-rect.top)/rect.height*2+1);raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObject(horse.body,true)[0];return hit?horse.root.worldToLocal(hit.point.clone()):null;},
+    portrait(){return new Promise(resolve=>canvas.toBlob(resolve,'image/png'));},
     render(view){
       const {player,coat,time,race,width,height,camera:follow}=view,dt=Math.min(.05,time-lastTime||.016);lastTime=time;
       if(width!==lastWidth||height!==lastHeight){renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();lastWidth=width;lastHeight=height;}
       if(horse.coat!==coat.id){horse.parts.forEach(m=>{if(!m.userData.muzzle)m.material=horseMats.get(coat.id);});const hair=mat(coat.mane);horse.maneParts.forEach(m=>m.material=hair);horse.coat=coat.id;}
       const stride=player.step*1.7,jumping=player.jump>0,jump=Math.sin(player.jump*Math.PI)*(player.runningJump?1.5:.65);
       horse.root.position.set(player.x*S,jump,player.y*S);
-      let diff=THREE.MathUtils.euclideanModulo(-player.dir-horse.heading+Math.PI,Math.PI*2)-Math.PI;horse.heading+=diff*Math.min(1,dt*10);horse.root.rotation.y=horse.heading;
+      let diff=THREE.MathUtils.euclideanModulo(-player.dir-horse.heading+Math.PI,Math.PI*2)-Math.PI;horse.heading+=diff*Math.min(1,dt*10);horse.root.rotation.y=world.care?(view.turn||0):horse.heading;
       horse.body.position.y=player.moving&&!jumping?Math.sin(stride*2)*.025:Math.sin(time*1.6)*.007;
       horse.body.rotation.z=jumping?Math.sin((1-player.jump)*Math.PI*2)*.12:0;
       for(const leg of horse.legs){leg.pivot.rotation.z=jumping?.55:Math.sin(stride+leg.phase)*.48*player.moving;leg.knee.rotation.z=jumping?-.9:Math.max(0,Math.sin(stride+leg.phase-1))*.65*player.moving;}
@@ -139,7 +170,8 @@ export function createValleyRenderer(canvas, world) {
       activeRing.visible=!!race;if(race){const p=world.checkpoints[race.next];activeRing.position.set(p.x*S,.1,p.y*S);}ring.material.color.setHex(Math.sin(time*2)>0?0xf2d57d:0xe4bd65);
       if(grassMaterial.userData.shader)grassMaterial.userData.shader.uniforms.windTime.value=time;
       ripples.forEach((r,i)=>{r.scale.x=1+Math.sin(time+i)*.2;});
-      const px=follow.x*S,pz=follow.y*S;camera.position.set(px,1.7+distance*.43,pz+distance);camera.lookAt(px,1.5,pz-1.3);
+      if(careExtras&&view.care){const s=view.care,e=careExtras,dirt=Math.max(0,1-s.brush*.008-s.rinse*.002);e.mud.forEach(m=>{m.scale.copy(m.userData.base).multiplyScalar(dirt);m.visible=dirt>.01;});const bubbles=s.soap/100*(1-s.rinse/100);e.foam.forEach((m,i)=>{m.visible=bubbles>i/55;m.scale.copy(m.userData.base).multiplyScalar(.8+Math.sin(time*3+i)*.1);});horse.maneParts.forEach(m=>m.visible=m.userData.tail?s.tail!=='braided':s.mane!=='braided');e.braidedMane.visible=s.mane==='braided';e.braidedTail.visible=s.tail==='braided';e.maneBow.visible=['mane','both'].includes(s.bow);e.tailBow.visible=['tail','both'].includes(s.bow);const ribbon={rose:'#d88aa0',lavender:'#a292c9',blue:'#8bb9c9',gold:'#dcc078'}[s.bowColor];for(const bow of [e.maneBow,e.tailBow])bow.traverse(m=>{if(m.material)m.material.color.set(ribbon);});e.straw.color.set(s.feed===100?'#b8a365':'#c5ae68');e.applicator.visible=!!view.effect&&['brush','soap'].includes(view.tool);if(view.effect){e.applicator.position.copy(view.effect);e.applicator.position.z+=.12;}e.drops.forEach((d,i)=>{d.visible=!!view.effect&&view.tool==='rinse';if(d.visible)d.position.set(view.effect.x+(i%5-2)*.06,view.effect.y-(time*2+i*.08)%1,view.effect.z+.15);});}
+      const px=follow.x*S,pz=follow.y*S;if(world.care){const narrow=width<750;camera.position.set(px+2.2,narrow?4.2:3.3,pz+(narrow?9:6.8));camera.lookAt(px+.1,1.5,pz);}else{camera.position.set(px,1.7+distance*.43,pz+distance);camera.lookAt(px,1.5,pz-1.3);}
       sun.position.set(px-18,32,pz+14);sun.target.position.set(px,0,pz);renderer.render(scene,camera);
     },
     dispose(){renderer.dispose();scene.traverse(o=>{o.geometry?.dispose();if(o.material){const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>{m.map?.dispose();m.dispose();});}});}
