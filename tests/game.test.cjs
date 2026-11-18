@@ -1,0 +1,51 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const vm=require('node:vm');
+const fs=require('node:fs');
+const path=require('node:path');
+const source=fs.readFileSync(path.join(__dirname,'../game.js'),'utf8');
+
+// Run the real game loop with a small DOM/Canvas stand-in. Test access is injected
+// in memory only; the browser build has no state-changing test API.
+function game(saved){
+  const elements=new Map(),events={},storage=new Map();
+  if(saved!==undefined)storage.set('wildflower-valley',saved);
+  const context=new Proxy({createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>o[k]||(()=>{})});
+  function element(tag='DIV'){
+    const listeners={};
+    return {tagName:tag,open:false,hidden:false,children:[],classList:{toggle(){},add(){},remove(){}},
+      getContext:()=>context,addEventListener:(name,fn)=>{listeners[name]=fn;},
+      dispatch:(name,event={})=>listeners[name]?.(event),
+      showModal(){this.open=true;},close(){this.open=false;listeners.close?.();},
+      focus(){document.activeElement=this;},append(...children){this.children.push(...children);},replaceChildren(){this.children=[];},setPointerCapture(){}};
+  }
+  const document={getElementById:id=>{if(!elements.has(id))elements.set(id,element(id==='world'?'CANVAS':'DIV'));return elements.get(id);},createElement:tag=>element(tag.toUpperCase()),addEventListener(){},activeElement:{tagName:'BODY'}};
+  const sandbox={document,innerWidth:1280,innerHeight:720,devicePixelRatio:1,console,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},addEventListener:(name,fn)=>events[name]=fn,requestAnimationFrame:()=>{}};
+  vm.createContext(sandbox);
+  vm.runInContext(source.replace(/\}\)\(\);\s*$/, 'globalThis.gameTest={state,player,people,pickups,keys,update,render,play,showShop,checkpoints,getRace:()=>race};})();'),sandbox);
+  const g=sandbox.gameTest;g.elements=elements;g.storage=storage;g.events=events;g.play();return g;
+}
+test('starts with 500 coins and a white horse with black spots; draws the world',()=>{const g=game();assert.equal(g.state.coins,500);assert.equal(g.state.coat,'spots');assert.deepEqual(Array.from(g.state.owned),['spots']);g.render();});
+test('diagonal movement is normalized and galloping is faster',()=>{const a=game(),b=game();const x=a.player.x,y=a.player.y;a.keys.add('d');a.update(1);b.keys.add('d');b.keys.add('s');b.update(1);assert.ok(Math.abs(Math.hypot(b.player.x-x,b.player.y-y)-150)<.01);assert.equal(a.player.x-x,150);const before=a.player.x;a.keys.add('shift');a.update(1);assert.equal(a.player.x-before,265);});
+test('rider automatically mounts, E dismounts, and cooldown prevents immediate remount',()=>{const g=game(),p=g.people[0];g.player.x=p.x;g.player.y=p.y;g.update(.016);assert.equal(g.player.rider,p);assert.ok(g.state.goals.rider);g.events.keydown({key:'e',repeat:false,preventDefault(){}});assert.equal(g.player.rider,null);g.player.x=p.x;g.player.y=p.y;g.update(.016);assert.equal(g.player.rider,null);});
+test('coin pickups pay once per world visit',()=>{const g=game(),p=g.pickups[0];g.player.x=p.x;g.player.y=p.y;g.update(.016);const balance=g.state.coins;assert.ok(balance>=510);g.update(.016);assert.equal(g.state.coins,balance);});
+test('race countdown freezes movement, eight ordered flags pay a reward once',()=>{const g=game();g.player.x=g.checkpoints[0].x;g.player.y=g.checkpoints[0].y;g.update(.01);assert.ok(g.getRace());const x=g.player.x;g.keys.add('d');g.update(.1);assert.equal(g.player.x,x);g.keys.clear();for(let i=0;i<40;i++)g.update(.1);const before=g.state.coins;for(const index of [1,2,3,4,5,6,7,0]){g.player.x=g.checkpoints[index].x;g.player.y=g.checkpoints[index].y;g.update(.016);}assert.equal(g.getRace(),null);assert.ok(g.state.coins>=before+100);const finish=g.state.coins;g.update(.016);assert.equal(g.state.coins,finish);});
+test('shop purchases persist; owned coats equip for free; unaffordable coats are disabled',()=>{const g=game();g.showShop();let cards=g.elements.get('coats').children;cards[1].children[3].dispatch('click');assert.equal(g.state.coins,350);assert.equal(g.state.coat,'chestnut');cards=g.elements.get('coats').children;cards[5].children[3].dispatch('click');assert.equal(g.state.coins,0);cards=g.elements.get('coats').children;assert.equal(cards[2].children[3].disabled,true);cards[0].children[3].dispatch('click');assert.equal(g.state.coat,'spots');assert.equal(g.state.coins,0);const reload=game(g.storage.get('wildflower-valley'));assert.equal(reload.state.coins,0);assert.ok(reload.state.owned.includes('chestnut'));assert.equal(reload.state.coat,'spots');});
+test('corrupt storage recovers and world bounds contain movement',()=>{const g=game('{broken');assert.equal(g.state.coins,500);g.player.x=2580;g.keys.add('d');g.update(1);assert.equal(g.player.x,2560);const river=game();river.player.x=510;river.player.y=500;river.keys.add('a');river.update(.1);assert.equal(river.player.x,510);});
+
+test('a galloping jump clears the river and lands on the opposite bank',()=>{
+  const g=game(),river=440+Math.sin(500/260)*80;g.player.x=river+68;g.player.y=500;
+  g.keys.add('a');g.keys.add('shift');g.update(.016);
+  g.events.keydown({key:' ',repeat:false,preventDefault(){}});
+  assert.equal(g.player.runningJump,true);
+  for(let i=0;i<54;i++)g.update(.016);
+  assert.equal(g.player.jump,0);assert.ok(g.player.x<river-52);
+});
+test('a walking jump cannot cross the river; stopping over water returns to a safe bank',()=>{
+  const g=game(),river=440+Math.sin(500/260)*80;g.player.x=river+68;g.player.y=500;
+  g.keys.add('a');g.update(.016);g.events.keydown({key:' ',repeat:false,preventDefault(){}});
+  assert.equal(g.player.runningJump,false);for(let i=0;i<40;i++)g.update(.016);assert.ok(g.player.x>=river+52);
+  g.keys.add('shift');g.update(.016);g.events.keydown({key:' ',repeat:false,preventDefault(){}});
+  for(let i=0;i<10;i++)g.update(.016);g.keys.clear();for(let i=0;i<50;i++)g.update(.016);
+  assert.equal(g.player.jump,0);assert.ok(g.player.x>=river+52);
+});

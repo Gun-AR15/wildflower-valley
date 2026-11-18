@@ -1,0 +1,9 @@
+{
+  "name": "wildflower-valley",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "start": "node server.cjs",
+    "test": "node --test tests/game.test.cjs"
+  }
+}
