@@ -2,7 +2,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const canvas = $('world'), ctx = canvas.getContext('2d'), mc = $('map').getContext('2d');
-  const W = 2600, H = 2100, TAU = Math.PI * 2;
+  const W = 4200, H = 3300, TAU = Math.PI * 2;
   const coats = [
     {id:'spots',name:'Moonflower',description:'White as a cloud. A little spotted.',color:'#f5f0dc',mane:'#38413a',spots:true,price:0},
     {id:'chestnut',name:'Autumn Ember',description:'A warm chestnut with a golden mane.',color:'#b36e46',mane:'#ebc383',price:150},
@@ -11,6 +11,7 @@
     {id:'gray',name:'Silver Mist',description:'Soft silver and a windswept mane.',color:'#aab8b7',mane:'#e4e9dd',price:200},
     {id:'rose',name:'Rosewater',description:'A touch of wildflower magic.',color:'#d6a7a6',mane:'#835b75',price:350}
   ];
+  coats.push(...globalThis.HorseCatalog.extra.map(c=>({...c,description:c.build==='pony'?'A smaller pony for big adventures.':c.build==='draft'?'A tall, sturdy meadow companion.':'A beautiful new coat for the valley.'})));
   let saved; try { saved = JSON.parse(localStorage.getItem('wildflower-valley') || 'null'); } catch {}
   const state = {coins:500,owned:['spots'],coat:'spots',goals:{},...saved};
   state.coins = Number.isFinite(state.coins) && state.coins >= 0 ? state.coins : 500;
@@ -34,7 +35,16 @@
   const species=['bear','wolf','snake','frog','bird','rabbit','deer'];
   for(let i=0;i<36;i++){const type=species[i%species.length];animals.push({x:650+rand()*1750,y:250+rand()*1600,type,dir:rand()*TAU,step:rand()*10,timer:rand()*4,speed:type==='bird'?50:type==='frog'?15:22});}
   animals.push({x:1400,y:1190,type:'deer',dir:0,step:0,timer:2,speed:20},{x:1050,y:1060,type:'rabbit',dir:1,step:0,timer:3,speed:22});
-  for(const [x,y,color] of [[1120,1280,'#ba7a57'],[1560,1160,'#8b9ab0'],[820,1480,'#b59b63'],[1730,860,'#bc87a0'],[2180,1550,'#8aa37b']])people.push({x,y,color,cooldown:0});
+  const homes=[
+    {x:1120,y:1190,name:'Mia',color:'#ba7a57',wall:'#ead8ba',roof:'#98725a'},
+    {x:1560,y:1070,name:'Lily',color:'#8b9ab0',wall:'#d7e0d4',roof:'#657b82'},
+    {x:820,y:1390,name:'Sam',color:'#b59b63',wall:'#e7ddb5',roof:'#8c7955'},
+    {x:1660,y:950,name:'Willow',color:'#bc87a0',wall:'#e4ced2',roof:'#856b7d'},
+    {x:2350,y:1460,name:'Noah',color:'#8aa37b',wall:'#d2ddbe',roof:'#637b63'}
+  ];
+  for(const home of homes)people.push({x:home.x,y:home.y+90,color:home.color,name:home.name,home,cooldown:0});
+  for(let i=trees.length-1;i>=0;i--)if(homes.some(h=>Math.abs(trees[i].x-h.x)<115&&Math.abs(trees[i].y-h.y)<150))trees.splice(i,1);
+  const inHome=(x,y)=>homes.some(h=>Math.abs(x-h.x)<57&&Math.abs(y-h.y)<48);
   const pickups=Array.from({length:28},(_,i)=>({x:750+rand()*1700,y:250+rand()*1550,taken:false,phase:i}));
   function save(){try{localStorage.setItem('wildflower-valley',JSON.stringify(state));}catch{}updateUI();}
   function updateUI(){ $('coins').textContent=state.coins;for(const name of ['explore','rider','race'])$('goal-'+name).classList.toggle('done',!!state.goals[name]);}
@@ -89,6 +99,7 @@
     ellipse(ctx,2070,1440,142,91,'#8cab8a');ellipse(ctx,2070,1435,130,81,'#90bdb0');ellipse(ctx,2060,1425,100,60,'#a3cbbb');
     for(let i=0;i<8;i++){const a=i*2.3;ellipse(ctx,2070+Math.cos(a)*100,1435+Math.sin(a)*60,9,4,'#719870');}
     cottage(790,1600);cottage(950,1650);
+    for(const home of homes){ctx.fillStyle='#c7bb95';ctx.fillRect(home.x-12,home.y+30,24,95);cottage(home.x,home.y+35);label(home.name+"’s home",home.x,home.y-85,12);for(const side of [-1,1]){ellipse(ctx,home.x+side*43,home.y+48,13,7,'#6f8a58');ellipse(ctx,home.x+side*44,home.y+44,3,3,home.color);}}
     for(let i=0;i<9;i++){const x=650+i*48;line(ctx,[[x,1740],[x,1715]],'#ece4bb',5);if(i<8)line(ctx,[[x,1725],[x+48,1725]],'#ece4bb',4);}
     label('Clover Cottage',865,1780,18);label('The wandering woods',1050,400,22);label('Willow water',2070,1560,18);label('Wildflower meadow',1450,1530,23);label('MEADOW DASH',1920,550,17);label('a friendly race for every creature',1920,575,12);
     const start=checkpoints[0];ellipse(ctx,start.x,start.y,58,30,'#f1da8d40');ctx.strokeStyle='#f7e9ab';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(start.x,start.y,52+Math.sin(time*2)*3,27,0,0,TAU);ctx.stroke();
@@ -106,7 +117,7 @@
       let dx=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0),dy=(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0);
       if(pointer){dx=pointer.x-width/2;dy=pointer.y-height/2;if(Math.hypot(dx,dy)<20)dx=dy=0;}
       const length=Math.hypot(dx,dy);player.moving=length?1:0;
-      if(length&&!(race&&race.countdown>0)){dx/=length;dy/=length;const speed=player.jump>0&&player.runningJump?300:keys.has('shift')?265:150,nx=Math.max(40,Math.min(W-40,player.x+dx*speed*dt)),ny=Math.max(70,Math.min(H-40,player.y+dy*speed*dt));const leaping=player.jump>0&&player.runningJump;if(leaping||!inRiver(nx,player.y))player.x=nx;if(leaping||!inRiver(player.x,ny))player.y=ny;player.dir=Math.atan2(dy,dx);player.step+=dt*(speed/20);explored+=dt;if(explored>12)goal('explore');}
+      if(length&&!(race&&race.countdown>0)){dx/=length;dy/=length;const speed=player.jump>0&&player.runningJump?300:keys.has('shift')?265:150,nx=Math.max(40,Math.min(W-40,player.x+dx*speed*dt)),ny=Math.max(70,Math.min(H-40,player.y+dy*speed*dt));const leaping=player.jump>0&&player.runningJump;if(!inHome(nx,player.y)&&(leaping||!inRiver(nx,player.y)))player.x=nx;if(!inHome(player.x,ny)&&(leaping||!inRiver(player.x,ny)))player.y=ny;player.dir=Math.atan2(dy,dx);player.step+=dt*(speed/20);explored+=dt;if(explored>12)goal('explore');}
       if(player.jump>0){player.jump=Math.max(0,player.jump-dt/player.jumpDuration);if(player.jump===0){if(inRiver(player.x,player.y)){player.x=player.safeX;player.y=player.safeY;toast('Almost! Gallop toward the bank, then press Space to clear the river.');}player.runningJump=false;}}
       if(!inRiver(player.x,player.y)){player.safeX=player.x;player.safeY=player.y;}
       for(const p of people){p.cooldown=Math.max(0,p.cooldown-dt);if(!player.rider&&p.cooldown===0&&distance(player,p)<48){player.rider=p;goal('rider');toast('A new friend! Press E whenever you want to let them off.');break;}}
@@ -116,7 +127,7 @@
     }else player.moving=0;
     for(const a of animals){a.timer-=dt;if(a.timer<0){a.dir+=(rand()-.5)*2;a.timer=2+rand()*4;}const nx=a.x+Math.cos(a.dir)*a.speed*dt,ny=a.y+Math.sin(a.dir)*a.speed*dt;if(nx<620||nx>W-70||ny<120||ny>H-80||inRiver(nx,ny))a.dir+=Math.PI;else{a.x=nx;a.y=ny;}a.step+=dt*5;}
     camera.x+=(player.x-camera.x)*Math.min(1,dt*5);camera.y+=(player.y-camera.y)*Math.min(1,dt*5);
-    let nearby='';if(player.rider)nearby='♡ A quiet friend is riding with you · E to let them off';else if(people.some(p=>p.cooldown<=0&&distance(player,p)<150))nearby='♡ Walk up to a person to give them a ride';else if(distance(player,checkpoints[0])<180&&!race)nearby='⚑ Step into the golden ring to race · Hold Shift to gallop';else if(inRiver(player.x+65,player.y)||inRiver(player.x-65,player.y))nearby='Hold Shift to gallop, then Space to jump over the river!';
+    const nearHome=homes.find(h=>Math.hypot(player.x-h.x,player.y-h.y)<135);let nearby='';if(player.rider)nearby='♡ A quiet friend is riding with you · E to let them off';else if(people.some(p=>p.cooldown<=0&&distance(player,p)<150))nearby='♡ Walk up to a person to give them a ride';else if(distance(player,checkpoints[0])<180&&!race)nearby='⚑ Step into the golden ring to race · Hold Shift to gallop';else if(nearHome)nearby=nearHome.name+'’s home · A little cottage in the valley';else if(inRiver(player.x+65,player.y)||inRiver(player.x-65,player.y))nearby='Hold Shift to gallop, then Space to jump over the river!';
     $('nearby').hidden=!nearby||paused||!!race;$('nearby').textContent=nearby;
   }
   function startRace(){race={countdown:3.2,elapsed:0,next:1,passed:0,opponents:[{type:'deer',speed:206,t:0},{type:'wolf',speed:220,t:-.08},{type:'rabbit',speed:190,t:-.14}]};$('race-hud').hidden=false;goal('race');toast('A friendly race! Follow the flags. Shift to gallop.');}
@@ -126,7 +137,7 @@
     for(const a of race.opponents)a.t+=dt*a.speed/1900;
     if(distance(player,checkpoints[race.next])<70){race.passed++;if(race.passed===8){const rank=1+race.opponents.filter(a=>a.t>=1).length,reward=rank===1?100:50;state.coins+=reward;save();toast(`${rank===1?'First place!':'Lovely race!'} +${reward} coins · ${race.elapsed.toFixed(1)} seconds`);race=null;raceCooldown=time+12;$('race-hud').hidden=true;}else race.next=(race.next+1)%8;}
   }
-  function drawMap(){mc.fillStyle='#c4d0a6';mc.fillRect(0,0,170,128);mc.save();mc.scale(170/W,128/H);mc.lineWidth=100;mc.strokeStyle='#8bb9af';mc.beginPath();for(let y=0;y<=H;y+=50){if(y===0)mc.moveTo(riverX(y),y);else mc.lineTo(riverX(y),y);}mc.stroke();for(const t of trees)ellipse(mc,t.x,t.y,38,38,'#799b67');mc.strokeStyle='#e9dfb4';mc.lineWidth=40;mc.beginPath();mc.ellipse(1920,570,350,245,0,0,TAU);mc.stroke();ellipse(mc,2070,1440,140,90,'#8bb9af');mc.fillStyle='#b38f68';mc.fillRect(740,1540,100,80);mc.fillRect(900,1590,100,80);mc.restore();const px=player.x/W*170,py=player.y/H*128;ellipse(mc,px,py,7,7,'#fbf7dc');ellipse(mc,px,py,4,4,'#365e48');}
+  function drawMap(){mc.fillStyle='#c4d0a6';mc.fillRect(0,0,170,128);mc.save();mc.scale(170/W,128/H);mc.lineWidth=100;mc.strokeStyle='#8bb9af';mc.beginPath();for(let y=0;y<=H;y+=50){if(y===0)mc.moveTo(riverX(y),y);else mc.lineTo(riverX(y),y);}mc.stroke();for(const t of trees)ellipse(mc,t.x,t.y,38,38,'#799b67');for(const h of homes){mc.fillStyle=h.roof;mc.fillRect(h.x-45,h.y-35,90,70);}mc.strokeStyle='#e9dfb4';mc.lineWidth=40;mc.beginPath();mc.ellipse(1920,570,350,245,0,0,TAU);mc.stroke();ellipse(mc,2070,1440,140,90,'#8bb9af');mc.fillStyle='#b38f68';mc.fillRect(740,1540,100,80);mc.fillRect(900,1590,100,80);mc.restore();const px=player.x/W*170,py=player.y/H*128;ellipse(mc,px,py,7,7,'#fbf7dc');ellipse(mc,px,py,4,4,'#365e48');}
   function render(){
     if(valley3D){valley3D.render({player,coat:coats.find(c=>c.id===state.coat),time,race,width,height,camera});drawMap();return;}
     ctx.clearRect(0,0,width,height);const zoom=Math.min(1.3,Math.max(.75,width/1300));ctx.save();ctx.translate(width/2,height/2);ctx.scale(zoom,zoom);ctx.translate(-camera.x,-camera.y);terrain();
@@ -148,7 +159,7 @@
   if(typeof window!=='undefined'&&location.protocol!=='file:'){
     import('./renderer.js').then(({createValleyRenderer})=>{
       const view=document.createElement('canvas');view.className='scene-canvas';view.setAttribute('aria-hidden','true');
-      try{valley3D=createValleyRenderer(view,{trees,stones,animals,people,pickups,checkpoints,coats,input:canvas});canvas.before(view);canvas.style.opacity='0';document.body.dataset.graphics='3d';}
+      try{valley3D=createValleyRenderer(view,{trees,stones,animals,people,homes,pickups,checkpoints,coats,width:W,height:H,input:canvas});canvas.before(view);canvas.style.opacity='0';document.body.dataset.graphics='3d';}
       catch(error){view.remove();console.warn('3D graphics unavailable; using the illustrated valley.',error);}
     }).catch(error=>console.warn('Using the illustrated valley.',error));
   }

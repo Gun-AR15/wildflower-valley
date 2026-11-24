@@ -2,6 +2,7 @@ import * as THREE from './vendor/three.module.js';
 
 // World distances use the same map as the game, at thirty map units per metre.
 export function createValleyRenderer(canvas, world) {
+  const W=world.width||2600,H=world.height||2100;
   const S=1/30, scene=new THREE.Scene();
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,preserveDrawingBuffer:!!world.care,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));
@@ -23,19 +24,20 @@ export function createValleyRenderer(canvas, world) {
   function curve(parent,points,radius,material){return mesh(parent,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p))),12,radius,5,false),material,[0,0,0]);}
   function textureCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return [c,c.getContext('2d')];}
   function groundTexture(){
-    const [c,g]=textureCanvas(2048,1654);g.scale(c.width/2600,c.height/2100);g.fillStyle='#718a4b';g.fillRect(0,0,2600,2100);
-    for(let i=0;i<70000;i++){const x=random()*2600,y=random()*2100;g.fillStyle=['#4e6c3720','#bbbc7822','#97a85b30','#d0bf7e12'][i%4];g.fillRect(x,y,1+random()*7,1+random()*7);}
+    const [c,g]=textureCanvas(2048,1654);g.scale(c.width/W,c.height/H);g.fillStyle='#718a4b';g.fillRect(0,0,W,H);
+    for(let i=0;i<70000;i++){const x=random()*W,y=random()*H;g.fillStyle=['#4e6c3720','#bbbc7822','#97a85b30','#d0bf7e12'][i%4];g.fillRect(x,y,1+random()*7,1+random()*7);}
     g.lineCap='round';g.strokeStyle='#b3a07b';g.lineWidth=52;g.beginPath();g.moveTo(750,1700);g.bezierCurveTo(750,1300,1390,1460,1280,1120);g.bezierCurveTo(1160,700,1640,920,1920,815);g.stroke();g.lineWidth=30;g.beginPath();g.moveTo(1250,1160);g.bezierCurveTo(1000,1050,660,1100,220,1090);g.stroke();g.lineWidth=35;g.strokeStyle='#ad9b76';g.beginPath();g.ellipse(1920,570,350,245,0,0,Math.PI*2);g.stroke();
     g.strokeStyle='#8c9b6e';g.lineWidth=138;g.beginPath();for(let y=-20;y<2140;y+=10){const x=440+Math.sin(y/260)*80;y===-20?g.moveTo(x,y):g.lineTo(x,y);}g.stroke();
     g.fillStyle='#8a9b6e';g.beginPath();g.ellipse(2070,1440,153,102,0,0,Math.PI*2);g.fill();
+    for(const home of world.homes||[]){g.fillStyle='#8b9a65';g.beginPath();g.ellipse(home.x,home.y+30,100,90,0,0,Math.PI*2);g.fill();g.strokeStyle='#bfab87';g.lineWidth=24;g.beginPath();g.moveTo(home.x,home.y+35);g.lineTo(home.x,home.y+125);g.stroke();}
     // Pebbles, track variation and small tufts break up the flat ground.
-    for(let i=0;i<16000;i++){const x=random()*2600,y=random()*2100;g.fillStyle=i%2?'#d0c39a30':'#3e57352a';g.beginPath();g.ellipse(x,y,random()*2+.5,random()*1.2+.5,0,0,7);g.fill();}
+    for(let i=0;i<16000;i++){const x=random()*W,y=random()*H;g.fillStyle=i%2?'#d0c39a30':'#3e57352a';g.beginPath();g.ellipse(x,y,random()*2+.5,random()*1.2+.5,0,0,7);g.fill();}
     const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return tex;
   }
-  const ground=mesh(scene,new THREE.PlaneGeometry(2600*S,2100*S),mat('#ffffff',{map:groundTexture()}),[1300*S,0,1050*S]);ground.rotation.x=-Math.PI/2;
+  const ground=mesh(scene,new THREE.PlaneGeometry(W*S,H*S),mat('#ffffff',{map:groundTexture()}),[W*S/2,0,H*S/2]);ground.rotation.x=-Math.PI/2;
   // Distant rolling hills surround the playable meadow.
   const hills=new THREE.PlaneGeometry(270,270,100,100);hills.rotateX(-Math.PI/2);const hp=hills.attributes.position;
-  for(let i=0;i<hp.count;i++){const x=hp.getX(i)+43,z=hp.getZ(i)+35;const outside=Math.max(0,Math.max(-x,x-87,-z,z-70));const h=outside<1?-.2:Math.min(15,outside*.35)*(1+.35*Math.sin(x*.11)+.25*Math.cos(z*.17));hp.setY(i,h-.3);}
+  for(let i=0;i<hp.count;i++){const x=hp.getX(i)+43,z=hp.getZ(i)+35;const outside=Math.max(0,Math.max(-x,x-W*S,-z,z-H*S));const h=outside<1?-.2:Math.min(15,outside*.35)*(1+.35*Math.sin(x*.11)+.25*Math.cos(z*.17));hp.setY(i,h-.3);}
   hills.computeVertexNormals();mesh(scene,hills,mat('#71836a'),[43,-.1,35]);
   const farHills=new THREE.Group();scene.add(farHills);
   for(let i=0;i<25;i++){const a=i*Math.PI*2/25;const m=ell(farHills,mat(i%2?'#829b91':'#8aa49c'),43+Math.cos(a)*110,-2,35+Math.sin(a)*105,20+random()*12,12+random()*17,22);m.castShadow=false;}
@@ -45,7 +47,7 @@ export function createValleyRenderer(canvas, world) {
   const riverGeometry=new THREE.BufferGeometry();riverGeometry.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));riverGeometry.setIndex(indices);riverGeometry.computeVertexNormals();
   const waterMaterial=new THREE.MeshPhongMaterial({color:'#689ca2',specular:'#d7f0e7',shininess:95,transparent:true,opacity:.87,side:THREE.DoubleSide});mesh(scene,riverGeometry,waterMaterial,[0,0,0]).castShadow=false;
   const pond=mesh(scene,new THREE.CircleGeometry(1,64),waterMaterial,[2070*S,.035,1440*S],[4.4,2.7,1]);pond.rotation.x=-Math.PI/2;pond.castShadow=false;
-  const ripples=[];for(let i=0;i<30;i++){const y=random()*2100,x=440+Math.sin(y/260)*80;const r=mesh(scene,new THREE.PlaneGeometry(.5+random(),.025),new THREE.MeshBasicMaterial({color:'#c3ddd0',transparent:true,opacity:.32}),[x*S,.045,y*S]);r.rotation.x=-Math.PI/2;r.castShadow=false;ripples.push(r);}
+  const ripples=[];for(let i=0;i<30;i++){const y=random()*H,x=440+Math.sin(y/260)*80;const r=mesh(scene,new THREE.PlaneGeometry(.5+random(),.025),new THREE.MeshBasicMaterial({color:'#c3ddd0',transparent:true,opacity:.32}),[x*S,.045,y*S]);r.rotation.x=-Math.PI/2;r.castShadow=false;ripples.push(r);}
   const bridgeX=(440+Math.sin(1090/260)*80)*S;
   for(let i=0;i<15;i++)mesh(scene,box,wood,[bridgeX-3+i*.42,.2,1090*S],[.4,.25,3.6]);
   for(const z of [1040*S,1140*S]){bone(scene,[bridgeX-3,.85,z],[bridgeX+3,.85,z],.055,.055,wood);for(let i=0;i<5;i++)mesh(scene,box,wood,[bridgeX-3+i*1.5,.5,z],[.1,1.05,.1]);}
@@ -56,7 +58,7 @@ export function createValleyRenderer(canvas, world) {
   const trunkMesh=instances(cylinder,bark,[...trunks,...branches]);trunkMesh.castShadow=true;
   const canopyMesh=instances(lowSphere,leaf,canopies);canopyMesh.castShadow=true;
   // A ring of conifers gives the hills a natural wooded horizon.
-  const pines=[];for(let i=0;i<140;i++){const a=i*2.4,r=51+random()*17,x=43+Math.cos(a)*r,z=35+Math.sin(a)*r;if(x>1&&x<85&&z>1&&z<69)continue;const h=3+random()*5;for(let j=0;j<3;j++)pines.push({p:[x,h*(.48+j*.19),z],s:[h*(.26-j*.035),h*.54,h*(.26-j*.035)],color:j%2?'#49654c':'#527157'});}
+  const pines=[];for(let i=0;i<140;i++){const a=i*2.4,r=Math.max(W,H)*S*.65+random()*17,x=43+Math.cos(a)*r,z=35+Math.sin(a)*r;if(x>1&&x<85&&z>1&&z<69)continue;const h=3+random()*5;for(let j=0;j<3;j++)pines.push({p:[x,h*(.48+j*.19),z],s:[h*(.26-j*.035),h*.54,h*(.26-j*.035)],color:j%2?'#49654c':'#527157'});}
   instances(new THREE.ConeGeometry(1,1,9),leaf,pines);
   function onTrail(x,z){if(Math.abs(x-(440+Math.sin(z/260)*80))<80)return true;if(Math.hypot((x-2070)/1.55,z-1440)<105)return true;const oval=Math.hypot((x-1920)/350,(z-570)/245);return Math.abs(oval-1)<.09;}
   const blades=[],flowerHeads=[];
@@ -67,6 +69,23 @@ export function createValleyRenderer(canvas, world) {
   instances(lowSphere,stone,world.stones.filter(s=>!onTrail(s.x,s.y)).map(s=>({p:[s.x*S,.04,s.y*S],s:[s.s*S,.08+s.s*.008,s.s*S*.7],r:[0,random()*6,0]})));
   function cottage(x,z){const group=new THREE.Group();group.position.set(x*S,0,z*S);scene.add(group);mesh(group,box,mat('#d6c9aa'),[0,1,0],[3,2,2.5]);const roof=mesh(group,new THREE.CylinderGeometry(2.4,2.4,3.5,3),mat('#806958'),[0,2.4,0]);roof.rotation.z=Math.PI/2;roof.rotation.y=Math.PI/2;mesh(group,box,wood,[0,.7,1.26],[.6,1.4,.05]);const glass=mat('#8eafb0',{metalness:.2,roughness:.3});for(const xx of [-.9,.9])mesh(group,box,glass,[xx,1.2,1.27],[.5,.65,.04]);mesh(group,box,stone,[.9,2.9,-.3],[.35,1.5,.4]);}
   cottage(790,1600);cottage(950,1650);
+  // Each quiet rider has a distinct cottage and a little front garden.
+  for(const home of world.homes||[]){
+    const house=new THREE.Group();house.position.set(home.x*S,0,home.y*S);scene.add(house);
+    const walls=mat(home.wall),roofMaterial=mat(home.roof,{side:THREE.DoubleSide}),trim=mat('#f0e6d1');
+    mesh(house,box,stone,[0,.12,0],[3.5,.24,2.9]);mesh(house,box,walls,[0,1.12,0],[3.2,2.1,2.6]);
+    const roofGeometry=new THREE.BufferGeometry();roofGeometry.setAttribute('position',new THREE.Float32BufferAttribute([
+      -1.85,2.1,-1.6, 1.85,2.1,-1.6, 0,3.25,-1.6,
+      -1.85,2.1,1.6, 0,3.25,1.6, 1.85,2.1,1.6,
+      -1.85,2.1,-1.6, 0,3.25,-1.6, 0,3.25,1.6, -1.85,2.1,-1.6, 0,3.25,1.6, -1.85,2.1,1.6,
+      0,3.25,-1.6, 1.85,2.1,-1.6, 1.85,2.1,1.6, 0,3.25,-1.6, 1.85,2.1,1.6, 0,3.25,1.6
+    ],3));roofGeometry.computeVertexNormals();mesh(house,roofGeometry,roofMaterial,[0,0,0]);
+    mesh(house,box,trim,[0,.83,1.33],[.88,1.7,.1]);mesh(house,box,wood,[0,.79,1.4],[.66,1.5,.08]);ell(house,mat('#bca46b',{metalness:.4}),.22,.76,1.46,.035,.035,.025);
+    const windowGlass=mat('#a8c5c3',{roughness:.25,metalness:.15});
+    for(const side of [-1,1]){const x=side*1.03;mesh(house,box,trim,[x,1.28,1.33],[.73,.85,.1]);mesh(house,box,windowGlass,[x,1.28,1.39],[.58,.7,.03]);mesh(house,box,trim,[x,1.28,1.42],[.035,.72,.04]);mesh(house,box,wood,[x,.76,1.47],[.85,.16,.24]);for(let j=0;j<4;j++){ell(house,mat('#718c56'),x-.28+j*.18,.91,1.47,.13,.15,.12);ell(house,mat(home.color),x-.28+j*.18,1.05,1.5,.055,.055,.055);}mesh(house,box,wood,[side*2.5,.52,.5],[.09,1.04,.09]);mesh(house,box,mat(home.roof),[side*2.5,1.08,.5],[.34,.24,.45]);}
+    mesh(house,box,stone,[0,.1,1.85],[1,.2,.7]);mesh(house,box,stone,[1.05,2.9,-.65],[.36,1.4,.4]);
+    for(const side of [-1,1]){for(let i=0;i<4;i++)mesh(house,box,trim,[side*2.9,.43,-1.8+i*1.2],[.075,.86,.075]);for(const y of [.3,.65])bone(house,[side*2.9,y,-1.8],[side*2.9,y,1.8],.035,.035,trim);}
+  }
   for(let i=0;i<9;i++){const x=(650+i*48)*S,z=1740*S;mesh(scene,box,wood,[x,.55,z],[.12,1.1,.12]);if(i<8)for(const y of [.4,.85])mesh(scene,box,wood,[x+.8,y,z],[1.65,.08,.08]);}
   const flags=[];for(let i=0;i<world.checkpoints.length;i++){const p=world.checkpoints[i],group=new THREE.Group();group.position.set(p.x*S,0,p.y*S);bone(group,[-.65,0,0],[-.65,1.8,0],.035,.035,wood);const flag=mesh(group,new THREE.PlaneGeometry(.7,.4,5,2),mat(i?'#f1e3b7':'#d3a64f',{side:THREE.DoubleSide}),[-.3,1.55,0]);flags.push(flag);scene.add(group);}
   const ring=mesh(scene,new THREE.TorusGeometry(1.7,.045,8,64),new THREE.MeshBasicMaterial({color:'#f2d57d'}),[world.checkpoints[0].x*S,.09,world.checkpoints[0].y*S]);ring.rotation.x=-Math.PI/2;ring.castShadow=false;
@@ -76,6 +95,7 @@ export function createValleyRenderer(canvas, world) {
     const [c,g]=textureCanvas(512,256);g.fillStyle=coat.color;g.fillRect(0,0,512,256);
     for(let i=0;i<5000;i++){g.strokeStyle=i%2?'#ffffff0a':'#312a2410';g.beginPath();const x=random()*512,y=random()*256;g.moveTo(x,y);g.lineTo(x+3,y+.4);g.stroke();}
     if(coat.spots)for(let i=0;i<65;i++){const x=random()*512,y=35+random()*185,r=2+random()*7;g.fillStyle='#303132';g.beginPath();for(let j=0;j<10;j++){const a=j*Math.PI*2/10,rr=r*(.7+random()*.5);const px=x+Math.cos(a)*rr,py=y+Math.sin(a)*rr;j?g.lineTo(px,py):g.moveTo(px,py);}g.closePath();g.fill();}
+    if(coat.pattern){g.fillStyle=coat.pattern==='pinto'?'#815037':coat.pattern==='dapple'?'#e2e4dc':'#f1ded1';for(let i=0;i<(coat.pattern==='roan'?1600:coat.pattern==='pinto'?12:65);i++){g.beginPath();g.ellipse(random()*512,random()*256,coat.pattern==='pinto'?20+random()*40:coat.pattern==='roan'?1:5+random()*6,coat.pattern==='pinto'?15+random()*30:coat.pattern==='roan'?1:4+random()*5,random()*3,0,7);g.fill();}}
     const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;return mat('#ffffff',{map:texture,roughness:.68});
   }
   const horseMats=new Map(world.coats.map(c=>[c.id,coatMaterial(c)]));
@@ -157,7 +177,7 @@ export function createValleyRenderer(canvas, world) {
       if(width!==lastWidth||height!==lastHeight){renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();lastWidth=width;lastHeight=height;}
       if(horse.coat!==coat.id){horse.parts.forEach(m=>{if(!m.userData.muzzle)m.material=horseMats.get(coat.id);});const hair=mat(coat.mane);horse.maneParts.forEach(m=>m.material=hair);horse.coat=coat.id;}
       const stride=player.step*1.7,jumping=player.jump>0,jump=Math.sin(player.jump*Math.PI)*(player.runningJump?1.5:.65);
-      horse.root.position.set(player.x*S,jump,player.y*S);
+      horse.root.position.set(player.x*S,jump,player.y*S);horse.root.scale.setScalar(coat.build==='pony'?.8:coat.build==='draft'?1.12:1);
       let diff=THREE.MathUtils.euclideanModulo(-player.dir-horse.heading+Math.PI,Math.PI*2)-Math.PI;horse.heading+=diff*Math.min(1,dt*10);horse.root.rotation.y=world.care?(view.turn||0):horse.heading;
       horse.body.position.y=player.moving&&!jumping?Math.sin(stride*2)*.025:Math.sin(time*1.6)*.007;
       horse.body.rotation.z=jumping?Math.sin((1-player.jump)*Math.PI*2)*.12:0;

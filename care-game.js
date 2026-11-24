@@ -2,26 +2,38 @@ const $=id=>document.getElementById(id),model=globalThis.HorseCare,canvas=$('car
 let stored;try{stored=JSON.parse(localStorage.getItem('wildflower-horse-care')||'{}');}catch{}
 let state=model.create(stored||{}),tool='feed',view=null,turn=0,time=0,last=0,point=null,held=false,lastUse=0,effectUntil=0;
 const coats=[{id:'spots',name:'Moonflower',color:'#f5f0dc',mane:'#38413a',spots:true},{id:'chestnut',name:'Autumn Ember',color:'#b36e46',mane:'#ebc383'},{id:'black',name:'Midnight',color:'#454749',mane:'#252b2c'},{id:'palomino',name:'Honeybee',color:'#d6b36c',mane:'#fff0c4'},{id:'gray',name:'Silver Mist',color:'#aab8b7',mane:'#e4e9dd'},{id:'rose',name:'Rosewater',color:'#d6a7a6',mane:'#835b75'}];
+coats.push(...globalThis.HorseCatalog.extra);
+let roster={};try{roster=JSON.parse(localStorage.getItem('wildflower-horse-roster')||'{}')||{};}catch{}
+for(const name of HorseCatalog.names){const option=document.createElement('option');option.value=name;option.textContent=name;$('horse-select').append(option);}
+for(const coat of coats){const option=document.createElement('option');option.value=coat.id;option.textContent=coat.name;$('horse-type').append(option);}
+$('horse-select').addEventListener('change',()=>{roster[state.name]=state;state=model.create(roster[$('horse-select').value]||{name:$('horse-select').value});save();});
+$('horse-type').addEventListener('change',()=>{state.coat=$('horse-type').value;save();});
 const info={feed:['A little hay','Click to offer your horse some hay.','Give hay →'],water:['A fresh drink','Fill the trough with clean water.','Give water →'],brush:['The gentle brush','Drag over the muddy coat, or use the button.','Brush coat →'],soap:['A bubbly bath','Drag the soapy sponge over your horse’s coat.','Lather coat →'],rinse:['Rinse & shine','Wash away the bubbles to reveal a clean coat.','Rinse coat →']};
-function save(){try{localStorage.setItem('wildflower-horse-care',JSON.stringify(state));}catch{}update();}
+function save(){try{roster[state.name]=state;localStorage.setItem('wildflower-horse-roster',JSON.stringify(roster));localStorage.setItem('wildflower-horse-care',JSON.stringify(state));}catch{}update();}
 function say(message){$('hint').textContent=message;}
 function update(){
   const progress=(state.feed+state.water+state.brush+state.soap+state.rinse+(model.styleDone(state)?100:0))/6;
-  $('care-progress').value=progress;$('total-progress').textContent=Math.round(progress)+'%';$('finish').disabled=!model.ready(state);
+  $('care-progress').value=progress;$('total-progress').textContent=Math.round(progress)+'%';$('care-summary').textContent=Math.round(progress)+'%';$('finish').disabled=!model.ready(state);$('finish-quick').hidden=!model.ready(state);
   document.querySelectorAll('[data-step]').forEach(row=>{const done=row.dataset.step==='style'?model.styleDone(state):state[row.dataset.step]===100;row.classList.toggle('done',done);row.querySelector('b').textContent=done?'✓':'♡';});
   $('styling').disabled=state.rinse<100;$('style-hint').textContent=state.rinse===100?'Your horse is clean. Pick a look you love!':'Wash and rinse your horse to unlock styling.';
   document.querySelectorAll('[data-style]').forEach(b=>b.setAttribute('aria-pressed',String(state[b.dataset.style]===b.dataset.value)));
   document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===tool)));
   const [name,instruction,action]=info[tool];$('tool-name').textContent=name;$('tool-instruction').textContent=instruction;$('apply-tool').textContent=action;
-  $('horse-name').textContent=coats.find(c=>c.id===state.coat).name;
+  $('horse-name').textContent=state.name;$('horse-select').value=state.name;$('horse-type').value=state.coat;$('feeding-status').textContent=state.feed===100?state.name+' has been fed.':state.name+' needs hay before you can finish care.';$('care-toggle').firstChild.textContent=state.name+' '; 
 }
 function apply(){const result=model.use(state,tool);say(result.message);if(result.changed){save();effectUntil=time+.6;}return result;}
 document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',()=>{tool=b.dataset.tool;point=null;update();say(info[tool][1]);}));
 document.querySelectorAll('[data-style]').forEach(b=>b.addEventListener('click',()=>{const result=model.style(state,b.dataset.style,b.dataset.value);say(result.message);if(result.changed)save();}));
 $('apply-tool').addEventListener('click',()=>{apply();point={x:0,y:1.8,z:.45};});
+let panelOpener=null;
+function closePanels(restoreFocus=false){for(const name of ['care','style']){$(name+'-panel').hidden=true;$(name+'-toggle').setAttribute('aria-expanded','false');}if(restoreFocus)panelOpener?.focus();}
+for(const name of ['care','style'])$(name+'-toggle').addEventListener('click',()=>{const open=$(name+'-panel').hidden;closePanels();if(open){panelOpener=$(name+'-toggle');$(name+'-panel').hidden=false;panelOpener.setAttribute('aria-expanded','true');$(name+'-panel').querySelector('[data-close-panel]').focus();}});
+document.querySelectorAll('[data-close-panel]').forEach(button=>button.addEventListener('click',()=>closePanels(true)));
+addEventListener('keydown',event=>{if(event.key==='Escape')closePanels(true);});
+$('finish-quick').addEventListener('click',()=>$('finish').click());
 $('turn').addEventListener('click',()=>{turn+=Math.PI/2;say('A little turn, so you can admire every detail.');});
-$('new-day').addEventListener('click',()=>{state=model.create({mane:state.mane,tail:state.tail,bow:state.bow,bowColor:state.bowColor,coat:state.coat});save();say('A new care day! Your horse has been playing in the meadow.');});
-$('finish').addEventListener('click',()=>{if(!model.ready(state))return;state.finished=true;save();$('celebration').showModal();});
+$('new-day').addEventListener('click',()=>{state=model.create({name:state.name,mane:state.mane,tail:state.tail,bow:state.bow,bowColor:state.bowColor,coat:state.coat});save();say('A new care day! Your horse has been playing in the meadow.');});
+$('finish').addEventListener('click',()=>{if(!model.ready(state))return;closePanels();state.finished=true;save();$('celebration').showModal();});
 for(const id of ['keep-styling','close-celebration'])$(id).addEventListener('click',()=>$('celebration').close());
 async function portrait(){try{const blob=await view?.portrait();if(!blob)throw new Error('No image');const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='my-clover-cottage-horse.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);say('Your horse portrait is ready to keep.');}catch{say('The portrait could not be saved. You can still keep styling your horse.');}}
 $('portrait').addEventListener('click',portrait);$('celebration-portrait').addEventListener('click',portrait);

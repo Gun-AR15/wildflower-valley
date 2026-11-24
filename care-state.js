@@ -3,12 +3,14 @@
 globalThis.HorseCare = (() => {
   const colors=['rose','lavender','blue','gold'];
   function create(saved={}){
-    const state={feed:0,water:0,brush:0,soap:0,rinse:0,mane:'loose',tail:'loose',bow:'none',bowColor:'rose',coat:'spots',finished:false};
+    saved=saved&&typeof saved==='object'?saved:{};
+    const state={name:'Daisy',feed:0,water:0,brush:0,soap:0,rinse:0,mane:'loose',tail:'loose',bow:'none',bowColor:'rose',coat:'spots',finished:false};
     for(const key of ['feed','water','brush','soap','rinse'])state[key]=Math.max(0,Math.min(100,Number(saved[key])||0));
     for(const key of ['mane','tail'])if(['loose','braided'].includes(saved[key]))state[key]=saved[key];
     if(['none','mane','tail','both'].includes(saved.bow))state.bow=saved.bow;
     if(colors.includes(saved.bowColor))state.bowColor=saved.bowColor;
-    if(['spots','chestnut','black','palomino','gray','rose'].includes(saved.coat))state.coat=saved.coat;
+    if(globalThis.HorseCatalog?.names.includes(saved.name))state.name=saved.name;
+    if(['spots','chestnut','black','palomino','gray','rose',...(globalThis.HorseCatalog?.extra.map(c=>c.id)||[])].includes(saved.coat))state.coat=saved.coat;
     // A later washing step cannot be restored without its prerequisite.
     if(state.brush<100)state.soap=state.rinse=0;
     if(state.soap<100)state.rinse=0;
