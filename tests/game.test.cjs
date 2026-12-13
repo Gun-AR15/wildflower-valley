@@ -33,6 +33,23 @@ test('rider automatically mounts, E dismounts, and cooldown prevents immediate r
 test('coin pickups pay once per world visit',()=>{const g=game(),p=g.pickups[0];g.player.x=p.x;g.player.y=p.y;g.update(.016);const balance=g.state.coins;assert.ok(balance>=510);g.update(.016);assert.equal(g.state.coins,balance);});
 test('race countdown freezes movement, eight ordered flags pay a reward once',()=>{const g=game();g.player.x=g.checkpoints[0].x;g.player.y=g.checkpoints[0].y;g.update(.01);assert.ok(g.getRace());const x=g.player.x;g.keys.add('d');g.update(.1);assert.equal(g.player.x,x);g.keys.clear();for(let i=0;i<40;i++)g.update(.1);const before=g.state.coins;for(const index of [1,2,3,4,5,6,7,0]){g.player.x=g.checkpoints[index].x;g.player.y=g.checkpoints[index].y;g.update(.016);}assert.equal(g.getRace(),null);assert.ok(g.state.coins>=before+100);const finish=g.state.coins;g.update(.016);assert.equal(g.state.coins,finish);});
 test('shop purchases persist; owned coats equip for free; unaffordable coats are disabled',()=>{const g=game();g.showShop();let cards=g.elements.get('coats').children;cards[1].children[3].dispatch('click');assert.equal(g.state.coins,350);assert.equal(g.state.coat,'chestnut');cards=g.elements.get('coats').children;cards[5].children[3].dispatch('click');assert.equal(g.state.coins,0);cards=g.elements.get('coats').children;assert.equal(cards[2].children[3].disabled,true);cards[0].children[3].dispatch('click');assert.equal(g.state.coat,'spots');assert.equal(g.state.coins,0);const reload=game(g.storage.get('wildflower-valley'));assert.equal(reload.state.coins,0);assert.ok(reload.state.owned.includes('chestnut'));assert.equal(reload.state.coat,'spots');});
+test('saddles can be bought, equipped, and saved separately from coats',()=>{
+  const g=game();g.showShop();
+  const grid=g.elements.get('saddles');
+  assert.ok(grid.children.length>=5);
+  assert.equal(g.state.saddle,'none');
+  const before=g.state.coins;
+  grid.children[1].children[3].dispatch('click');
+  assert.equal(g.state.coins,before-120);
+  assert.equal(g.state.saddle,'western');
+  assert.ok(g.state.saddleOwned.includes('western'));
+  assert.equal(g.state.coat,'spots');
+  grid.children[1].children[3].dispatch('click');
+  assert.equal(g.state.coins,before-120);
+  const reload=game(g.storage.get('wildflower-valley'));
+  assert.equal(reload.state.saddle,'western');
+  assert.ok(reload.state.saddleOwned.includes('western'));
+});
 test('corrupt storage recovers and world bounds contain movement',()=>{const g=game('{broken');assert.equal(g.state.coins,500);g.player.x=4180;g.keys.add('d');g.update(1);assert.equal(g.player.x,4160);const river=game();river.player.x=510;river.player.y=500;river.keys.add('a');river.update(.1);assert.equal(river.player.x,510);});
 
 test('a galloping jump clears the river and lands on the opposite bank',()=>{

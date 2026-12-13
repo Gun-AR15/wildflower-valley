@@ -12,12 +12,23 @@
     {id:'rose',name:'Rosewater',description:'A touch of wildflower magic.',color:'#d6a7a6',mane:'#835b75',price:350}
   ];
   coats.push(...globalThis.HorseCatalog.extra.map(c=>({...c,description:c.build==='pony'?'A smaller pony for big adventures.':c.build==='draft'?'A tall, sturdy meadow companion.':'A beautiful new coat for the valley.'})));
+  const saddles = [
+    {id:'none',name:'Bareback',description:'No saddle at all. Just you and your horse.',price:0,color:'#8a5a33',pad:'#d9c39a',trim:'#c9a15d',style:'bare'},
+    {id:'western',name:'Sunset Western',description:'A sturdy leather saddle with a tall horn.',price:120,color:'#8a5a33',pad:'#d9c39a',trim:'#c9a15d',style:'western'},
+    {id:'english',name:'Meadow English',description:'A light, close-contact riding saddle.',price:160,color:'#3b3029',pad:'#e6ddc7',trim:'#b8b3a6',style:'english'},
+    {id:'trail',name:'Explorer Trail',description:'Comfortable for long rides, with saddlebags.',price:220,color:'#5f6b3f',pad:'#c8b98a',trim:'#8d7a4d',style:'trail'},
+    {id:'rainbow',name:'Rainbow Ribbon',description:'A bright padded saddle for show days.',price:280,color:'#5a4a8a',pad:'#f2ead6',trim:'#d88aa0',style:'rainbow'},
+    {id:'royal',name:'Royal Velvet',description:'Deep velvet with a golden trim.',price:360,color:'#5b2f63',pad:'#e8d7ef',trim:'#d4b25e',style:'royal'}
+  ];
   let saved; try { saved = JSON.parse(localStorage.getItem('wildflower-valley') || 'null'); } catch {}
-  const state = {coins:500,owned:['spots'],coat:'spots',goals:{},...saved};
+  const state = {coins:500,owned:['spots'],coat:'spots',saddle:'none',saddleOwned:['none'],goals:{},...saved};
   state.coins = Number.isFinite(state.coins) && state.coins >= 0 ? state.coins : 500;
   state.owned = Array.isArray(state.owned) ? state.owned.filter(id => coats.some(c=>c.id===id)) : ['spots'];
   if (!state.owned.includes('spots')) state.owned.push('spots');
   if (!state.owned.includes(state.coat)) state.coat='spots';
+  state.saddleOwned = Array.isArray(state.saddleOwned) ? state.saddleOwned.filter(id=>saddles.some(s=>s.id===id)) : ['none'];
+  if (!state.saddleOwned.includes('none')) state.saddleOwned.push('none');
+  if (!state.saddleOwned.includes(state.saddle)) state.saddle='none';
   state.goals = state.goals && typeof state.goals==='object' ? state.goals : {};
   const player = {x:1240,y:1150,dir:0,moving:0,step:0,jump:0,jumpDuration:.48,runningJump:false,safeX:1240,safeY:1150,rider:null};
   let width=innerWidth,height=innerHeight,camera={x:player.x,y:player.y},time=0,last=0,toastUntil=0,started=false,explored=0;
@@ -54,7 +65,7 @@
   addEventListener('resize',resize);resize();
   function ellipse(c,x,y,rx,ry,color){c.fillStyle=color;c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);c.fill();}
   function line(c,points,color,w){c.strokeStyle=color;c.lineWidth=w;c.lineCap='round';c.lineJoin='round';c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();}
-  function horse(c,x,y,coat,dir,step,moving,jump=0,rider=null,scale=1){
+  function horse(c,x,y,coat,dir,step,moving,jump=0,rider=null,scale=1,saddle=null){
     c.save();c.translate(x,y);c.scale(scale,scale);ellipse(c,0,6,33,11,'#35573924');c.translate(0,-jump);c.scale(Math.cos(dir)<0?-1:1,1);
     const stride=Math.sin(step)*moving*10;
     line(c,[[-22,-15],[-26+stride,7],[-22+stride,8]],coat.mane,5);line(c,[[15,-14],[20-stride,8],[25-stride,8]],coat.mane,5);
@@ -64,6 +75,18 @@
     line(c,[[25,-49],[24,-63],[29,-56]],coat.color,5);line(c,[[34,-53],[35,-65],[39,-55]],coat.color,4);
     line(c,[[22,-53],[17,-43],[15,-34]],coat.mane,7);ellipse(c,39,-50,2,2,'#303b33');ellipse(c,49,-44,1.5,1.5,'#7d8170');
     if(coat.spots){for(const [sx,sy,rx,ry] of [[-20,-28,6,7],[-3,-19,7,5],[12,-29,6,6],[28,-47,4,5],[-10,-34,4,3]])ellipse(c,sx,sy,rx,ry,'#41443b');}
+    if(saddle&&saddle.id!=='none'){
+      const pad=saddle.pad||'#d9c39a',leather=saddle.color||'#8a5a33',trim=saddle.trim||'#c9a15d';
+      ellipse(c,-4,-34,28,9,pad);
+      ellipse(c,-4,-36,22,8,leather);
+      if(saddle.style==='rainbow'){const cols=['#d88aa0','#dcc078','#8bb9c9','#a292c9'];for(let i=0;i<4;i++)line(c,[[-24+i*12,-39],[-20+i*12,-31]],cols[i],3);}
+      if(saddle.style==='royal'){line(c,[[-25,-38],[19,-38]],trim,2);}
+      ellipse(c,-25,-38,6,5,leather);ellipse(c,19,-38,6,4,leather);
+      if(saddle.style==='western')ellipse(c,24,-41,3,5,trim);
+      if(saddle.style==='trail'){ellipse(c,-31,-29,7,6,trim);ellipse(c,-31,-29,4,3,leather);}
+      line(c,[[6,-34],[8,-22]],trim,2);ellipse(c,8,-20,3,3,'#9a9a90');
+      line(c,[[-12,-34],[-14,-22]],trim,2);ellipse(c,-14,-20,3,3,'#9a9a90');
+    }
     if(rider){ellipse(c,-1,-25,16,5,'#8e6850');line(c,[[-4,-36],[4,-19],[6,-12]],'#3d5260',5);line(c,[[-4,-35],[-2,-54]],rider.color,12);ellipse(c,-1,-64,7,8,'#e1bb92');ellipse(c,-1,-70,10,3,'#655a44');line(c,[[2,-48],[13,-37],[25,-39]],'#e1bb92',3);line(c,[[13,-37],[35,-43]],'#876747',1);}
     c.restore();
   }
@@ -139,18 +162,28 @@
   }
   function drawMap(){mc.fillStyle='#c4d0a6';mc.fillRect(0,0,170,128);mc.save();mc.scale(170/W,128/H);mc.lineWidth=100;mc.strokeStyle='#8bb9af';mc.beginPath();for(let y=0;y<=H;y+=50){if(y===0)mc.moveTo(riverX(y),y);else mc.lineTo(riverX(y),y);}mc.stroke();for(const t of trees)ellipse(mc,t.x,t.y,38,38,'#799b67');for(const h of homes){mc.fillStyle=h.roof;mc.fillRect(h.x-45,h.y-35,90,70);}mc.strokeStyle='#e9dfb4';mc.lineWidth=40;mc.beginPath();mc.ellipse(1920,570,350,245,0,0,TAU);mc.stroke();ellipse(mc,2070,1440,140,90,'#8bb9af');mc.fillStyle='#b38f68';mc.fillRect(740,1540,100,80);mc.fillRect(900,1590,100,80);mc.restore();const px=player.x/W*170,py=player.y/H*128;ellipse(mc,px,py,7,7,'#fbf7dc');ellipse(mc,px,py,4,4,'#365e48');}
   function render(){
-    if(valley3D){valley3D.render({player,coat:coats.find(c=>c.id===state.coat),time,race,width,height,camera});drawMap();return;}
+    if(valley3D){valley3D.render({player,coat:coats.find(c=>c.id===state.coat),saddle:saddles.find(s=>s.id===state.saddle),time,race,width,height,camera});drawMap();return;}
     ctx.clearRect(0,0,width,height);const zoom=Math.min(1.3,Math.max(.75,width/1300));ctx.save();ctx.translate(width/2,height/2);ctx.scale(zoom,zoom);ctx.translate(-camera.x,-camera.y);terrain();
-    const entities=[...trees.map(t=>({y:t.y,draw:()=>tree(ctx,t)})),...animals.map(a=>({y:a.y,draw:()=>animal(ctx,a)})),...people.filter(p=>p!==player.rider).map(p=>({y:p.y,draw:()=>person(ctx,p)})),{y:player.y,draw:()=>horse(ctx,player.x,player.y,coats.find(c=>c.id===state.coat),player.dir,player.step,player.moving,Math.sin(player.jump*Math.PI)*32,player.rider)}];
+    const entities=[...trees.map(t=>({y:t.y,draw:()=>tree(ctx,t)})),...animals.map(a=>({y:a.y,draw:()=>animal(ctx,a)})),...people.filter(p=>p!==player.rider).map(p=>({y:p.y,draw:()=>person(ctx,p)})),{y:player.y,draw:()=>horse(ctx,player.x,player.y,coats.find(c=>c.id===state.coat),player.dir,player.step,player.moving,Math.sin(player.jump*Math.PI)*32,player.rider,1,saddles.find(s=>s.id===state.saddle))}];
     if(race)for(const a of race.opponents){const angle=Math.PI/2+Math.min(a.t,1)*TAU,op={...a,x:1920+350*Math.cos(angle),y:570+245*Math.sin(angle),dir:angle+Math.PI/2,step:time*9};entities.push({y:op.y,draw:()=>animal(ctx,op)});}
     entities.sort((a,b)=>a.y-b.y);for(const e of entities)e.draw();for(let i=0;i<18;i++){const x=(i*179+time*9)%W,y=(i*277+Math.sin(time+i)*12)%H;ellipse(ctx,x,y,2,1,'#fff2c58c');}
     ctx.restore();const vignette=ctx.createRadialGradient(width/2,height/2,Math.min(width,height)*.25,width/2,height/2,width*.8);vignette.addColorStop(0,'#e7edc500');vignette.addColorStop(1,'#294e3020');ctx.fillStyle=vignette;ctx.fillRect(0,0,width,height);drawMap();
   }
   function frame(now){const dt=Math.min((now-last)/1000||0,.05);last=now;update(dt);render();requestAnimationFrame(frame);}
+  let shopTab='coats';
   function showShop(){keys.clear();pointer=null;buildShop();$('shop').showModal();}
-  function buildShop(){const grid=$('coats');grid.replaceChildren();for(const coat of coats){const owned=state.owned.includes(coat.id),equipped=state.coat===coat.id;const card=document.createElement('article');card.className='coat-card';const preview=document.createElement('canvas');preview.width=260;preview.height=150;horse(preview.getContext('2d'),120,115,coat,0,0,0,0,null,1.55);const title=document.createElement('h3');title.textContent=coat.name;const description=document.createElement('p');description.textContent=coat.description;const button=document.createElement('button');button.textContent=equipped?'Wearing this ♡':owned?'Wear this coat':`✦ ${coat.price} coins · Buy`;button.className=equipped?'equipped':'';button.disabled=equipped||(!owned&&state.coins<coat.price);button.addEventListener('click',()=>{if(!state.owned.includes(coat.id)){if(state.coins<coat.price)return;state.coins-=coat.price;state.owned.push(coat.id);}state.coat=coat.id;save();buildShop();toast(`${coat.name} · Your new adventure look`);});card.append(preview,title,description,button);grid.append(card);}}
+  function syncShopTab(){
+    $('coats').hidden=shopTab!=='coats';$('saddles').hidden=shopTab!=='saddles';
+    const selectTab=(id,on)=>{const el=$(id);el.className='shop-tab'+(on?' active':'');if(el.setAttribute)el.setAttribute('aria-selected',on?'true':'false');};
+    selectTab('tab-coats',shopTab==='coats');selectTab('tab-saddles',shopTab==='saddles');
+    $('shop-title').textContent=shopTab==='coats'?'The coat collection':'The saddle collection';
+    $('shop-copy').textContent=shopTab==='coats'?'A different coat. The same wild heart.':'A different saddle for every adventure.';
+  }
+  function buildShop(){buildCoats();buildSaddles();syncShopTab();}
+  function buildCoats(){const grid=$('coats');grid.replaceChildren();const currentSaddle=saddles.find(s=>s.id===state.saddle);for(const coat of coats){const owned=state.owned.includes(coat.id),equipped=state.coat===coat.id;const card=document.createElement('article');card.className='coat-card';const preview=document.createElement('canvas');preview.width=260;preview.height=150;horse(preview.getContext('2d'),120,115,coat,0,0,0,0,null,1.55,currentSaddle);const title=document.createElement('h3');title.textContent=coat.name;const description=document.createElement('p');description.textContent=coat.description;const button=document.createElement('button');button.textContent=equipped?'Wearing this ♡':owned?'Wear this coat':`✦ ${coat.price} coins · Buy`;button.className=equipped?'equipped':'';button.disabled=equipped||(!owned&&state.coins<coat.price);button.addEventListener('click',()=>{if(!state.owned.includes(coat.id)){if(state.coins<coat.price)return;state.coins-=coat.price;state.owned.push(coat.id);}state.coat=coat.id;save();buildShop();toast(`${coat.name} · Your new adventure look`);});card.append(preview,title,description,button);grid.append(card);}}
+  function buildSaddles(){const grid=$('saddles');grid.replaceChildren();const currentCoat=coats.find(c=>c.id===state.coat);for(const saddle of saddles){const owned=state.saddleOwned.includes(saddle.id),equipped=state.saddle===saddle.id;const card=document.createElement('article');card.className='coat-card';const preview=document.createElement('canvas');preview.width=260;preview.height=150;horse(preview.getContext('2d'),120,115,currentCoat,0,0,0,0,null,1.55,saddle);const title=document.createElement('h3');title.textContent=saddle.name;const description=document.createElement('p');description.textContent=saddle.description;const button=document.createElement('button');button.textContent=equipped?(saddle.id==='none'?'Riding bareback ♡':'Wearing this ♡'):saddle.id==='none'?'Wear no saddle':owned?'Wear this saddle':`✦ ${saddle.price} coins · Buy`;button.className=equipped?'equipped':'';button.disabled=equipped||(!owned&&state.coins<saddle.price);button.addEventListener('click',()=>{if(!state.saddleOwned.includes(saddle.id)){if(state.coins<saddle.price)return;state.coins-=saddle.price;state.saddleOwned.push(saddle.id);}state.saddle=saddle.id;save();buildShop();toast(`${saddle.name} · Your new saddle`);});card.append(preview,title,description,button);grid.append(card);}}
   function play(){if($('welcome').open)$('welcome').close();started=true;keys.clear();canvas.focus();}
-  $('play').onclick=play;$('close-welcome').onclick=play;$('welcome').addEventListener('cancel',()=>{started=true;});$('help').onclick=()=>{keys.clear();pointer=null;$('welcome').showModal();};$('open-shop').onclick=showShop;$('fence-jump').addEventListener('click',()=>{canvas.focus();jump(true);});$('close-shop').onclick=()=>$('shop').close();
+  $('play').onclick=play;$('close-welcome').onclick=play;$('welcome').addEventListener('cancel',()=>{started=true;});$('help').onclick=()=>{keys.clear();pointer=null;$('welcome').showModal();};$('open-shop').onclick=showShop;$('fence-jump').addEventListener('click',()=>{canvas.focus();jump(true);});$('tab-coats').addEventListener('click',()=>{shopTab='coats';syncShopTab();});$('tab-saddles').addEventListener('click',()=>{shopTab='saddles';syncShopTab();});$('close-shop').onclick=()=>$('shop').close();
   for(const id of ['shop','welcome'])$(id).addEventListener('close',()=>canvas.focus());
   function jump(forceRunning){if(player.jump!==0||(race&&race.countdown>0))return;player.runningJump=(forceRunning||keys.has('shift'))&&!!player.moving;player.jumpDuration=player.runningJump?.85:.48;player.jump=1;}
   addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','BUTTON'].includes(document.activeElement.tagName))return;const key=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(key))e.preventDefault();if($('welcome').open||$('shop').open)return;keys.add(key);if(e.repeat)return;if(key===' ')jump(false);if(key==='e'&&player.rider){const p=player.rider;p.x=Math.max(40,player.x-55);p.y=Math.min(H-40,player.y+30);p.cooldown=7;player.rider=null;toast('A lovely little ride. See you down the trail!');}if(key==='c')showShop();});

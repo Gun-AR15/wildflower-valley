@@ -147,10 +147,25 @@ export function createValleyRenderer(canvas, world) {
     for(let i=0;i<26;i++){const t=i/25;const strand=curve(body,[[.54+t*.55,2.03+t*.88,0],[.46+t*.58,2.05+t*.84,.05],[.4+t*.61,1.89+t*.88,.13]],.018+random()*.013,hair);maneParts.push(strand);}
     const forelock=curve(body,[[1.12,2.98,0],[1.34,2.98,.03],[1.43,2.82,.06]],.065,hair);maneParts.push(forelock);
     const tail=new THREE.Group();tail.position.set(-1.12,1.96,0);body.add(tail);for(let i=0;i<16;i++){const z=(random()-.5)*.15;const strand=curve(tail,[[0,0,z],[-.36,-.25,z],[-.44,-.82,z+.05],[-.39,-1.18,z+.11]],.025,hair);strand.userData.tail=true;maneParts.push(strand);}
+    // A saddle sits on the horse's back; its colours and extras change per style.
+    const saddle=new THREE.Group();saddle.position.set(-.1,2.2,0);body.add(saddle);
+    const saddleLeather=mat('#8a5a33',{roughness:.72}),saddlePad=mat('#d9c39a',{roughness:.92}),saddleTrimM=mat('#c9a15d',{metalness:.35,roughness:.45});
+    ell(saddle,saddlePad,0,.02,0,.62,.06,.5);
+    ell(saddle,saddleLeather,0,.14,0,.54,.18,.4);
+    ell(saddle,saddleLeather,.4,.28,0,.13,.15,.09);
+    ell(saddle,saddleLeather,-.4,.27,0,.15,.16,.1);
+    const saddleHorn=ell(saddle,saddleTrimM,.44,.4,0,.06,.13,.06);saddleHorn.visible=false;
+    const saddleStripes=new THREE.Group();saddle.add(saddleStripes);
+    const stripeColors=['#d88aa0','#dcc078','#8bb9c9','#a292c9'];
+    for(let i=0;i<4;i++)mesh(saddleStripes,box,mat(stripeColors[i],{roughness:.8}),[-.3+i*.2,.06,0],[.1,.02,.74]);
+    const saddleBags=new THREE.Group();saddle.add(saddleBags);
+    for(const side of [-1,1]){const bag=mesh(saddleBags,box,mat('#7a6236',{roughness:.85}),[-.3,.08,side*.4],[.26,.22,.12]);mesh(bag,box,mat('#4b3a22'),[-.02,.02,side*.06],[.18,.08,.02]);}
+    for(const side of [-1,1]){bone(saddle,[.02,.08,side*.32],[.06,-.32,side*.38],.025,.02,saddleLeather);ell(saddle,mat('#5b5b57',{metalness:.5,roughness:.4}),.07,-.38,side*.38,.05,.08,.02);}
+    saddle.visible=false;
     const rider=makePerson('#ba7a57');rider.position.set(-.12,2.17,0);rider.scale.setScalar(.85);rider.visible=false;body.add(rider);
     // Seated rider legs drape to either side of the horse.
     rider.userData.legs.forEach((l,i)=>{l.rotation.x=i?-.85:.85;l.rotation.z=.45;});
-    scene.add(root);return {root,body,parts,maneParts,legs,tail,rider,coat:null,heading:0};
+    scene.add(root);return {root,body,parts,maneParts,legs,tail,rider,saddle,saddleLeather,saddlePad,saddleTrimM,saddleHorn,saddleBags,saddleStripes,saddleId:null,coat:null,heading:0};
   }
   function makePerson(color){const root=new THREE.Group(),shirt=mat(color),trousers=mat('#465360'),hat=mat('#807251'),legs=[];
     ell(root,shirt,0,.94,0,.2,.32,.14);ell(root,skin,0,1.42,0,.13,.17,.13);ell(root,hat,0,1.54,0,.22,.035,.21);ell(root,hat,0,1.59,0,.14,.1,.13);
@@ -219,6 +234,14 @@ export function createValleyRenderer(canvas, world) {
       const {player,coat,time,race,width,height,camera:follow}=view,dt=Math.min(.05,time-lastTime||.016);lastTime=time;
       if(width!==lastWidth||height!==lastHeight){renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();lastWidth=width;lastHeight=height;}
       if(horse.coat!==coat.id){horse.parts.forEach(m=>{if(!m.userData.muzzle)m.material=horseMats.get(coat.id);});const hair=mat(coat.mane);horse.maneParts.forEach(m=>m.material=hair);horse.coat=coat.id;}
+      const saddle=view.saddle;
+      if(horse.saddleId!==(saddle?saddle.id:'none')){
+        horse.saddleId=saddle?saddle.id:'none';horse.saddle.visible=!!saddle&&saddle.id!=='none';
+        if(saddle&&saddle.id!=='none'){
+          horse.saddleLeather.color.set(saddle.color);horse.saddlePad.color.set(saddle.pad);horse.saddleTrimM.color.set(saddle.trim);
+          horse.saddleHorn.visible=saddle.style==='western';horse.saddleBags.visible=saddle.style==='trail';horse.saddleStripes.visible=saddle.style==='rainbow';
+        }
+      }
       const stride=player.step*1.7,jumping=player.jump>0,jump=Math.sin(player.jump*Math.PI)*(player.runningJump?1.5:.65);
       horse.root.position.set(player.x*S,jump,player.y*S);horse.root.scale.setScalar(coat.build==='pony'?.8:coat.build==='draft'?1.12:1);
       let diff=THREE.MathUtils.euclideanModulo(-player.dir-horse.heading+Math.PI,Math.PI*2)-Math.PI;horse.heading+=diff*Math.min(1,dt*10);horse.root.rotation.y=world.care?(view.turn||0):horse.heading;
