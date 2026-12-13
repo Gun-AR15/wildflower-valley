@@ -12,4 +12,4 @@ http.createServer((req,res)=>{
     if(error){res.writeHead(500);res.end('Unable to load game');return;}
     res.writeHead(200,{'Content-Type':mime[path.extname(name)],'Cache-Control':'no-store'});res.end(data);
   });
-}).listen(port,'127.0.0.1',()=>console.log(`Wildflower Valley: http://localhost:${port}`));
+}).listen(port,()=>console.log(`Wildflower Valley: http://localhost:${port}`));
