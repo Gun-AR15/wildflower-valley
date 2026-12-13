@@ -22,7 +22,7 @@ function game(saved){
   const document={getElementById:id=>{if(!elements.has(id))elements.set(id,element(id==='world'?'CANVAS':'DIV'));return elements.get(id);},createElement:tag=>element(tag.toUpperCase()),addEventListener(){},activeElement:{tagName:'BODY'}};
   const sandbox={document,innerWidth:1280,innerHeight:720,devicePixelRatio:1,console,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},addEventListener:(name,fn)=>events[name]=fn,requestAnimationFrame:()=>{}};
   vm.createContext(sandbox);vm.runInContext(fs.readFileSync(path.join(__dirname,'../horse-catalog.js'),'utf8'),sandbox);
-  vm.runInContext(source.replace(/\}\)\(\);\s*$/, 'globalThis.gameTest={state,player,people,homes,pickups,keys,update,render,play,showShop,checkpoints,getRace:()=>race};})();'),sandbox);
+  vm.runInContext(source.replace(/\}\)\(\);\s*$/, 'globalThis.gameTest={state,player,people,homes,pickups,keys,update,render,play,showShop,checkpoints,getRace:()=>race,showQuiz,quizQuestions};})();'),sandbox);
   const g=sandbox.gameTest;g.elements=elements;g.storage=storage;g.events=events;g.play();return g;
 }
 test('starts with 500 coins and a white horse with black spots; draws the world',()=>{const g=game();assert.equal(g.state.coins,500);assert.equal(g.state.coat,'spots');assert.deepEqual(Array.from(g.state.owned),['spots']);g.render();});
@@ -49,6 +49,20 @@ test('saddles can be bought, equipped, and saved separately from coats',()=>{
   const reload=game(g.storage.get('wildflower-valley'));
   assert.equal(reload.state.saddle,'western');
   assert.ok(reload.state.saddleOwned.includes('western'));
+});
+test('answering all ten horse quiz questions unlocks the Golden Star coat',()=>{
+  const g=game();g.showQuiz();
+  assert.equal(g.quizQuestions.length,10);
+  for(const q of g.quizQuestions){
+    g.elements.get('quiz-choices').children[q.answer].dispatch('click');
+    if(g.elements.get('quiz-next').hidden===false)g.elements.get('quiz-next').dispatch('click');
+  }
+  assert.equal(g.state.quizPassed,true);
+  assert.ok(g.state.owned.includes('golden'));
+  assert.equal(g.state.coat,'spots');
+  const reload=game(g.storage.get('wildflower-valley'));
+  assert.equal(reload.state.quizPassed,true);
+  assert.ok(reload.state.owned.includes('golden'));
 });
 test('corrupt storage recovers and world bounds contain movement',()=>{const g=game('{broken');assert.equal(g.state.coins,500);g.player.x=4180;g.keys.add('d');g.update(1);assert.equal(g.player.x,4160);const river=game();river.player.x=510;river.player.y=500;river.keys.add('a');river.update(.1);assert.equal(river.player.x,510);});
 

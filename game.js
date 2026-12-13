@@ -9,7 +9,8 @@
     {id:'black',name:'Midnight',description:'For moonlit meadow adventures.',color:'#454749',mane:'#252b2c',price:200},
     {id:'palomino',name:'Honeybee',description:'A little sunshine wherever you go.',color:'#d6b36c',mane:'#fff0c4',price:250},
     {id:'gray',name:'Silver Mist',description:'Soft silver and a windswept mane.',color:'#aab8b7',mane:'#e4e9dd',price:200},
-    {id:'rose',name:'Rosewater',description:'A touch of wildflower magic.',color:'#d6a7a6',mane:'#835b75',price:350}
+    {id:'rose',name:'Rosewater',description:'A touch of wildflower magic.',color:'#d6a7a6',mane:'#835b75',price:350},
+    {id:'golden',name:'Golden Star',description:'A shimmering golden coat for quiz champions.',color:'#e8c464',mane:'#fff3c3',pattern:'dapple',price:0,quizReward:true}
   ];
   coats.push(...globalThis.HorseCatalog.extra.map(c=>({...c,description:c.build==='pony'?'A smaller pony for big adventures.':c.build==='draft'?'A tall, sturdy meadow companion.':'A beautiful new coat for the valley.'})));
   const saddles = [
@@ -20,6 +21,18 @@
     {id:'rainbow',name:'Rainbow Ribbon',description:'A bright padded saddle for show days.',price:280,color:'#5a4a8a',pad:'#f2ead6',trim:'#d88aa0',style:'rainbow'},
     {id:'royal',name:'Royal Velvet',description:'Deep velvet with a golden trim.',price:360,color:'#5b2f63',pad:'#e8d7ef',trim:'#d4b25e',style:'royal'}
   ];
+  const quizQuestions = [
+    {q:'What do horses mostly eat?',choices:['Hay and grass','Ice cream','Candy'],answer:0},
+    {q:'What is a baby horse called?',choices:['A calf','A foal','A puppy'],answer:1},
+    {q:'How many legs does a horse have?',choices:['Two','Six','Four'],answer:2},
+    {q:'What is a horse’s home called?',choices:['A stable','A nest','A burrow'],answer:0},
+    {q:'Which tool helps brush a horse?',choices:['A hammer','A spoon','A curry comb'],answer:2},
+    {q:'What sound does a horse make?',choices:['A bark','A neigh','A moo'],answer:1},
+    {q:'What is a horse’s foot called?',choices:['A paw','A claw','A hoof'],answer:2},
+    {q:'What is a female horse called?',choices:['A mare','A stallion','A colt'],answer:0},
+    {q:'What should a horse always have fresh?',choices:['Juice','Water','Soda'],answer:1},
+    {q:'What is a group of horses called?',choices:['A flock','A pack','A herd'],answer:2}
+  ];
   let saved; try { saved = JSON.parse(localStorage.getItem('wildflower-valley') || 'null'); } catch {}
   const state = {coins:500,owned:['spots'],coat:'spots',saddle:'none',saddleOwned:['none'],goals:{},...saved};
   state.coins = Number.isFinite(state.coins) && state.coins >= 0 ? state.coins : 500;
@@ -29,6 +42,9 @@
   state.saddleOwned = Array.isArray(state.saddleOwned) ? state.saddleOwned.filter(id=>saddles.some(s=>s.id===id)) : ['none'];
   if (!state.saddleOwned.includes('none')) state.saddleOwned.push('none');
   if (!state.saddleOwned.includes(state.saddle)) state.saddle='none';
+  if (state.owned.includes('golden')) state.quizPassed = true;
+  state.quizPassed = state.quizPassed === true;
+  if (state.quizPassed && !state.owned.includes('golden')) state.owned.push('golden');
   state.goals = state.goals && typeof state.goals==='object' ? state.goals : {};
   const player = {x:1240,y:1150,dir:0,moving:0,step:0,jump:0,jumpDuration:.48,runningJump:false,safeX:1240,safeY:1150,rider:null};
   let width=innerWidth,height=innerHeight,camera={x:player.x,y:player.y},time=0,last=0,toastUntil=0,started=false,explored=0;
@@ -75,6 +91,7 @@
     line(c,[[25,-49],[24,-63],[29,-56]],coat.color,5);line(c,[[34,-53],[35,-65],[39,-55]],coat.color,4);
     line(c,[[22,-53],[17,-43],[15,-34]],coat.mane,7);ellipse(c,39,-50,2,2,'#303b33');ellipse(c,49,-44,1.5,1.5,'#7d8170');
     if(coat.spots){for(const [sx,sy,rx,ry] of [[-20,-28,6,7],[-3,-19,7,5],[12,-29,6,6],[28,-47,4,5],[-10,-34,4,3]])ellipse(c,sx,sy,rx,ry,'#41443b');}
+    if(coat.id==='golden'){for(const [sx,sy,rx,ry] of [[-18,-28,2.5,2.5],[-4,-20,2,1.6],[12,-27,2.2,2.2],[24,-46,1.8,1.8],[-12,-34,1.5,1.5]])ellipse(c,sx,sy,rx,ry,'#fff7cf');}
     if(saddle&&saddle.id!=='none'){
       const pad=saddle.pad||'#d9c39a',leather=saddle.color||'#8a5a33',trim=saddle.trim||'#c9a15d';
       ellipse(c,-4,-34,28,9,pad);
@@ -135,7 +152,7 @@
   let valley3D=null;
   function update(dt){
     time+=dt;if(time>toastUntil)$('toast').classList.remove('show');
-    const paused=$('welcome').open||$('shop').open||!started;
+    const paused=$('welcome').open||$('shop').open||$('quiz').open||!started;
     if(!paused){
       let dx=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0),dy=(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0);
       if(pointer){dx=pointer.x-width/2;dy=pointer.y-height/2;if(Math.hypot(dx,dy)<20)dx=dy=0;}
@@ -180,13 +197,47 @@
     $('shop-copy').textContent=shopTab==='coats'?'A different coat. The same wild heart.':'A different saddle for every adventure.';
   }
   function buildShop(){buildCoats();buildSaddles();syncShopTab();}
-  function buildCoats(){const grid=$('coats');grid.replaceChildren();const currentSaddle=saddles.find(s=>s.id===state.saddle);for(const coat of coats){const owned=state.owned.includes(coat.id),equipped=state.coat===coat.id;const card=document.createElement('article');card.className='coat-card';const preview=document.createElement('canvas');preview.width=260;preview.height=150;horse(preview.getContext('2d'),120,115,coat,0,0,0,0,null,1.55,currentSaddle);const title=document.createElement('h3');title.textContent=coat.name;const description=document.createElement('p');description.textContent=coat.description;const button=document.createElement('button');button.textContent=equipped?'Wearing this ♡':owned?'Wear this coat':`✦ ${coat.price} coins · Buy`;button.className=equipped?'equipped':'';button.disabled=equipped||(!owned&&state.coins<coat.price);button.addEventListener('click',()=>{if(!state.owned.includes(coat.id)){if(state.coins<coat.price)return;state.coins-=coat.price;state.owned.push(coat.id);}state.coat=coat.id;save();buildShop();toast(`${coat.name} · Your new adventure look`);});card.append(preview,title,description,button);grid.append(card);}}
+  function buildCoats(){const grid=$('coats');grid.replaceChildren();const currentSaddle=saddles.find(s=>s.id===state.saddle);for(const coat of coats){const locked=!!coat.quizReward&&!state.quizPassed,owned=state.owned.includes(coat.id),equipped=state.coat===coat.id;const card=document.createElement('article');card.className='coat-card'+(locked?' locked':'');const preview=document.createElement('canvas');preview.width=260;preview.height=150;horse(preview.getContext('2d'),120,115,coat,0,0,0,0,null,1.55,currentSaddle);const title=document.createElement('h3');title.textContent=coat.name;const description=document.createElement('p');description.textContent=locked?'Pass all 10 horse-quiz questions to unlock.':coat.description;const button=document.createElement('button');button.textContent=locked?'Locked · Pass the quiz':equipped?'Wearing this ♡':owned?'Wear this coat':`✦ ${coat.price} coins · Buy`;button.className=equipped?'equipped':'';button.disabled=locked||equipped||(!owned&&state.coins<coat.price);button.addEventListener('click',()=>{if(locked)return;if(!state.owned.includes(coat.id)){if(state.coins<coat.price)return;state.coins-=coat.price;state.owned.push(coat.id);}state.coat=coat.id;save();buildShop();toast(`${coat.name} · Your new adventure look`);});card.append(preview,title,description,button);grid.append(card);}}
   function buildSaddles(){const grid=$('saddles');grid.replaceChildren();const currentCoat=coats.find(c=>c.id===state.coat);for(const saddle of saddles){const owned=state.saddleOwned.includes(saddle.id),equipped=state.saddle===saddle.id;const card=document.createElement('article');card.className='coat-card';const preview=document.createElement('canvas');preview.width=260;preview.height=150;horse(preview.getContext('2d'),120,115,currentCoat,0,0,0,0,null,1.55,saddle);const title=document.createElement('h3');title.textContent=saddle.name;const description=document.createElement('p');description.textContent=saddle.description;const button=document.createElement('button');button.textContent=equipped?(saddle.id==='none'?'Riding bareback ♡':'Wearing this ♡'):saddle.id==='none'?'Wear no saddle':owned?'Wear this saddle':`✦ ${saddle.price} coins · Buy`;button.className=equipped?'equipped':'';button.disabled=equipped||(!owned&&state.coins<saddle.price);button.addEventListener('click',()=>{if(!state.saddleOwned.includes(saddle.id)){if(state.coins<saddle.price)return;state.coins-=saddle.price;state.saddleOwned.push(saddle.id);}state.saddle=saddle.id;save();buildShop();toast(`${saddle.name} · Your new saddle`);});card.append(preview,title,description,button);grid.append(card);}}
+  let quizIndex=0,quizScore=0,quizFinished=false;
+  function showQuiz(){keys.clear();pointer=null;quizIndex=0;quizScore=0;quizFinished=false;renderQuiz();$('quiz').showModal();}
+  function renderQuiz(){
+    const q=quizQuestions[quizIndex];$('quiz-count').textContent=`Question ${quizIndex+1} of ${quizQuestions.length}`;
+    $('quiz-bar').value=quizIndex;$('quiz-question').textContent=q.q;$('quiz-feedback').textContent='';
+    $('quiz-next').hidden=true;$('quiz-restart').hidden=true;$('quiz-note').hidden=false;
+    const wrap=$('quiz-choices');wrap.replaceChildren();
+    q.choices.forEach((text,i)=>{const b=document.createElement('button');b.className='quiz-choice';b.textContent=text;b.addEventListener('click',()=>answerQuiz(i,b));wrap.append(b);});
+  }
+  function answerQuiz(choice,button){
+    if(quizFinished)return;
+    const q=quizQuestions[quizIndex],correct=choice===q.answer;
+    if(correct)quizScore++;
+    const choices=$('quiz-choices').children;
+    for(const b of choices)b.disabled=true;
+    if(button)button.className='quiz-choice '+(correct?'correct':'wrong');
+    if(!correct&&choices[q.answer])choices[q.answer].className='quiz-choice correct';
+    $('quiz-feedback').textContent=correct?'That’s right!':`Not quite — the answer is “${q.choices[q.answer]}”.`;
+    if(quizIndex===quizQuestions.length-1)finishQuiz();else $('quiz-next').hidden=false;
+  }
+  function finishQuiz(){
+    quizFinished=true;$('quiz-next').hidden=true;
+    const all=quizScore===quizQuestions.length;
+    if(all){
+      if(!state.quizPassed){state.quizPassed=true;if(!state.owned.includes('golden'))state.owned.push('golden');save();toast('Perfect quiz! The Golden Star coat is unlocked!');}
+      $('quiz-feedback').textContent=`Perfect! ${quizScore}/${quizQuestions.length} — the Golden Star coat is yours!`;
+      $('quiz-note').hidden=false;$('quiz-note').textContent='Visit the tack shop to wear your new Golden Star coat.';
+    }else{
+      $('quiz-feedback').textContent=`You got ${quizScore}/${quizQuestions.length}. Get all 10 right to unlock the coat.`;
+      $('quiz-restart').hidden=false;
+    }
+  }
+  function nextQuiz(){if(quizIndex<quizQuestions.length-1){quizIndex++;renderQuiz();}}
+  function restartQuiz(){quizIndex=0;quizScore=0;quizFinished=false;renderQuiz();}
   function play(){if($('welcome').open)$('welcome').close();started=true;keys.clear();canvas.focus();}
-  $('play').onclick=play;$('close-welcome').onclick=play;$('welcome').addEventListener('cancel',()=>{started=true;});$('help').onclick=()=>{keys.clear();pointer=null;$('welcome').showModal();};$('open-shop').onclick=showShop;$('fence-jump').addEventListener('click',()=>{canvas.focus();jump(true);});$('tab-coats').addEventListener('click',()=>{shopTab='coats';syncShopTab();});$('tab-saddles').addEventListener('click',()=>{shopTab='saddles';syncShopTab();});$('close-shop').onclick=()=>$('shop').close();
+  $('play').onclick=play;$('close-welcome').onclick=play;$('welcome').addEventListener('cancel',()=>{started=true;});$('help').onclick=()=>{keys.clear();pointer=null;$('welcome').showModal();};$('open-shop').onclick=showShop;$('fence-jump').addEventListener('click',()=>{canvas.focus();jump(true);});$('tab-coats').addEventListener('click',()=>{shopTab='coats';syncShopTab();});$('tab-saddles').addEventListener('click',()=>{shopTab='saddles';syncShopTab();});$('open-quiz').addEventListener('click',showQuiz);$('quiz-next').addEventListener('click',nextQuiz);$('quiz-restart').addEventListener('click',restartQuiz);$('close-quiz').addEventListener('click',()=>$('quiz').close());$('quiz').addEventListener('close',()=>canvas.focus());$('close-shop').onclick=()=>$('shop').close();
   for(const id of ['shop','welcome'])$(id).addEventListener('close',()=>canvas.focus());
   function jump(forceRunning){if(player.jump!==0||(race&&race.countdown>0))return;player.runningJump=(forceRunning||keys.has('shift'))&&!!player.moving;player.jumpDuration=player.runningJump?.85:.48;player.jump=1;}
-  addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','BUTTON'].includes(document.activeElement.tagName))return;const key=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(key))e.preventDefault();if($('welcome').open||$('shop').open)return;keys.add(key);if(e.repeat)return;if(key===' ')jump(false);if(key==='e'&&player.rider){const p=player.rider;p.x=Math.max(40,player.x-55);p.y=Math.min(H-40,player.y+30);p.cooldown=7;player.rider=null;toast('A lovely little ride. See you down the trail!');}if(key==='c')showShop();});
+  addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','BUTTON'].includes(document.activeElement.tagName))return;const key=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(key))e.preventDefault();if($('welcome').open||$('shop').open||$('quiz').open)return;keys.add(key);if(e.repeat)return;if(key===' ')jump(false);if(key==='e'&&player.rider){const p=player.rider;p.x=Math.max(40,player.x-55);p.y=Math.min(H-40,player.y+30);p.cooldown=7;player.rider=null;toast('A lovely little ride. See you down the trail!');}if(key==='c')showShop();});
   addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>{keys.clear();pointer=null;});document.addEventListener('visibilitychange',()=>{keys.clear();pointer=null;});
   canvas.addEventListener('pointerdown',e=>{if(!started)return;canvas.focus();canvas.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY};});canvas.addEventListener('pointermove',e=>{if(pointer)pointer={x:e.clientX,y:e.clientY};});
   function clearPointer(){pointer=null;}canvas.addEventListener('pointerup',clearPointer);canvas.addEventListener('pointercancel',clearPointer);canvas.addEventListener('lostpointercapture',clearPointer);
