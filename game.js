@@ -22,16 +22,16 @@
     {id:'royal',name:'Royal Velvet',description:'Deep velvet with a golden trim.',price:360,color:'#5b2f63',pad:'#e8d7ef',trim:'#d4b25e',style:'royal'}
   ];
   const quizQuestions = [
-    {q:'What do horses mostly eat?',choices:['Hay and grass','Ice cream','Candy'],answer:0},
-    {q:'What is a baby horse called?',choices:['A calf','A foal','A puppy'],answer:1},
-    {q:'How many legs does a horse have?',choices:['Two','Six','Four'],answer:2},
-    {q:'What is a horse’s home called?',choices:['A stable','A nest','A burrow'],answer:0},
-    {q:'Which tool helps brush a horse?',choices:['A hammer','A spoon','A curry comb'],answer:2},
-    {q:'What sound does a horse make?',choices:['A bark','A neigh','A moo'],answer:1},
-    {q:'What is a horse’s foot called?',choices:['A paw','A claw','A hoof'],answer:2},
-    {q:'What is a female horse called?',choices:['A mare','A stallion','A colt'],answer:0},
-    {q:'What should a horse always have fresh?',choices:['Juice','Water','Soda'],answer:1},
-    {q:'What is a group of horses called?',choices:['A flock','A pack','A herd'],answer:2}
+    {q:'Which gait is the fastest?',choices:['Walk','Trot','Canter','Gallop'],answer:3},
+    {q:'What is a young female horse called?',choices:['A filly','A colt','A mare','A gelding'],answer:0},
+    {q:'What is a castrated male horse called?',choices:['A stallion','A gelding','A mare','A foal'],answer:1},
+    {q:'Can horses breathe through their mouths?',choices:['Yes, when galloping','No — only through their noses','Yes, always','Only when sleeping'],answer:1},
+    {q:'What is the highest point of a horse’s back, between the shoulder blades, called?',choices:['The croup','The hock','The withers','The pastern'],answer:2},
+    {q:'How many stomachs do horses have?',choices:['One','Two','Three','Four'],answer:0},
+    {q:'Which human food is toxic to horses?',choices:['Carrots','Apples','Chocolate','Oats'],answer:2},
+    {q:'What is the soft, V-shaped part on the underside of a horse’s hoof called?',choices:['The sole','The frog','The hoof wall','The coronet'],answer:1},
+    {q:'About how long is a horse pregnant before giving birth?',choices:['3 months','6 months','11 months','18 months'],answer:2},
+    {q:'About how many times per minute does an adult horse’s heart beat at rest?',choices:['28–44','60–90','100–130','150–180'],answer:0}
   ];
   let saved; try { saved = JSON.parse(localStorage.getItem('wildflower-valley') || 'null'); } catch {}
   const state = {coins:500,owned:['spots'],coat:'spots',saddle:'none',saddleOwned:['none'],goals:{},...saved};
