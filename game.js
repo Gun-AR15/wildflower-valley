@@ -61,7 +61,30 @@
       {q:'Where do you put a saddle on a horse?',choices:['On its head','On its tail','On its back','On its ear'],answer:2}
     ]}
   ];
+  const MAX_QUIZ_LEVEL=9999;
+  function makeSurpriseCoat(n){
+    const id='surprise-'+n,existing=coats.find(c=>c.id===id);if(existing)return existing;
+    let s=(n*2654435761+173)>>>0;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
+    const adjs=['Moonlit','Starry','Berry','Crystal','Sunset','Misty','Snowy','Honey','Coral','Rainbow','Cloud','Firefly','Lucky','Velvet','Sparkle','Frosted','Peachy','Dreamy','Silver','Twilight','Bubblegum','Sunbeam','Daisy','Cotton','Cocoa','Pixie','Glitter','Breezy','Jellybean','Moonbeam'];
+    const nouns=['Dream','Dancer','Comet','Blossom','Spark','Ribbon','Star','Cloud','Breeze','Firefly','Meadow','Wish','Snow','Petal','Shine','Magic','Pepper','Dew','Twilight','Aurora','Butterfly','Muffin','Puddle','Cupcake','Sprinkle','Dazzle','Whisper','Glimmer','Parade','Carnival'];
+    const colors=['#f5a3c7','#9ad8ff','#b8f2c9','#ffe28a','#c9a7ff','#ffb38a','#7fe0d4','#f7b7e3','#a0c4ff','#ffd6a5','#b9fbc0','#fdc5f5'];
+    const manes=['#fff3c4','#f0d6ff','#cdefff','#ffd0d8','#2b2b3a','#5b3a6e','#ffffff','#ffe9a8','#b6f2e8','#ffb7c5'];
+    const patterns=['dapple','roan','pinto','galaxy','rainbow','spots'];
+    const name=adjs[Math.floor(rnd()*adjs.length)]+' '+nouns[Math.floor(rnd()*nouns.length)];
+    const coat={id,name,description:`Surprise coat #${n} — unlocked by finishing the quiz!`,color:colors[Math.floor(rnd()*colors.length)],mane:manes[Math.floor(rnd()*manes.length)],price:0,quizReward:true,surprise:true,surpriseIndex:n,tier:n+quizRounds.length};
+    const pattern=patterns[Math.floor(rnd()*patterns.length)];
+    if(pattern==='spots')coat.spots=true;else coat.pattern=pattern;
+    coats.push(coat);return coat;
+  }
+  function ensureSurpriseCoats(){
+    const unlocked=Math.max(0,(state.quizLevel||0)-quizRounds.length);
+    for(let n=1;n<=Math.min(unlocked+3,MAX_QUIZ_LEVEL);n++)makeSurpriseCoat(n);
+  }
   let saved; try { saved = JSON.parse(localStorage.getItem('wildflower-valley') || 'null'); } catch {}
+  const savedQuizLevel = saved && Number.isFinite(saved.quizLevel) ? Math.max(0, Math.min(MAX_QUIZ_LEVEL, Math.floor(saved.quizLevel))) : 0;
+  let teaserMax = Math.max(0, savedQuizLevel - quizRounds.length) + 3;
+  if (saved && Array.isArray(saved.owned)) for (const id of saved.owned) { const m = /^surprise-(\d+)$/.exec(id); if (m) teaserMax = Math.max(teaserMax, Math.min(MAX_QUIZ_LEVEL, Number(m[1])) + 2); }
+  for (let n = 1; n <= Math.min(teaserMax, MAX_QUIZ_LEVEL); n++) makeSurpriseCoat(n);
   const state = {coins:500,owned:['spots'],coat:'spots',saddle:'none',saddleOwned:['none'],goals:{},...saved};
   state.coins = Number.isFinite(state.coins) && state.coins >= 0 ? state.coins : 500;
   state.owned = Array.isArray(state.owned) ? state.owned.filter(id => coats.some(c=>c.id===id)) : ['spots'];
@@ -71,13 +94,15 @@
   if (!state.saddleOwned.includes('none')) state.saddleOwned.push('none');
   if (!state.saddleOwned.includes(state.saddle)) state.saddle='none';
   state.quizPassed = state.quizPassed === true;
-  state.quizLevel = Number.isFinite(state.quizLevel) ? Math.max(0, Math.min(quizRounds.length, Math.floor(state.quizLevel))) : 0;
+  state.quizLevel = Number.isFinite(state.quizLevel) ? Math.max(0, Math.min(MAX_QUIZ_LEVEL, Math.floor(state.quizLevel))) : 0;
   if (state.quizPassed) state.quizLevel = Math.max(state.quizLevel, 1);
   if (state.owned.includes('golden')) state.quizLevel = Math.max(state.quizLevel, 1);
   if (state.owned.includes('galaxy')) state.quizLevel = Math.max(state.quizLevel, 2);
   if (state.owned.includes('aurora')) state.quizLevel = Math.max(state.quizLevel, 3);
+  for (const id of state.owned) { const m = /^surprise-(\d+)$/.exec(id); if (m) state.quizLevel = Math.max(state.quizLevel, Math.min(MAX_QUIZ_LEVEL, Number(m[1]) + quizRounds.length)); }
   state.quizPassed = state.quizLevel >= 1;
-  for (let i = 0; i < state.quizLevel; i++) { const reward = quizRounds[i].reward; if (!state.owned.includes(reward)) state.owned.push(reward); }
+  for (let i = 0; i < state.quizLevel; i++) { const reward = i < quizRounds.length ? quizRounds[i].reward : makeSurpriseCoat(i - quizRounds.length + 1).id; if (!state.owned.includes(reward)) state.owned.push(reward); }
+  ensureSurpriseCoats();
   state.goals = state.goals && typeof state.goals==='object' ? state.goals : {};
   const player = {x:1240,y:1150,dir:0,moving:0,step:0,jump:0,jumpDuration:.48,runningJump:false,safeX:1240,safeY:1150,rider:null};
   let width=innerWidth,height=innerHeight,camera={x:player.x,y:player.y},time=0,last=0,toastUntil=0,started=false,explored=0;
@@ -232,26 +257,53 @@
     $('shop-copy').textContent=shopTab==='coats'?'A different coat. The same wild heart.':'A different saddle for every adventure.';
   }
   function buildShop(){buildCoats();buildSaddles();syncShopTab();}
-  function buildCoats(){const grid=$('coats');grid.replaceChildren();const currentSaddle=saddles.find(s=>s.id===state.saddle);for(const coat of coats){const locked=!!coat.quizReward&&(state.quizLevel||0)<coat.tier,owned=state.owned.includes(coat.id),equipped=state.coat===coat.id;const card=document.createElement('article');card.className='coat-card'+(locked?' locked':'');const preview=document.createElement('canvas');preview.width=260;preview.height=150;horse(preview.getContext('2d'),120,115,coat,0,0,0,0,null,1.55,currentSaddle);const title=document.createElement('h3');title.textContent=coat.name;const description=document.createElement('p');description.textContent=locked?`Pass all 10 questions in quiz round ${coat.tier} to unlock.`:coat.description;const button=document.createElement('button');button.textContent=locked?`Locked · Pass round ${coat.tier}`:equipped?'Wearing this ♡':owned?'Wear this coat':`✦ ${coat.price} coins · Buy`;button.className=equipped?'equipped':'';button.disabled=locked||equipped||(!owned&&state.coins<coat.price);button.addEventListener('click',()=>{if(locked)return;if(!state.owned.includes(coat.id)){if(state.coins<coat.price)return;state.coins-=coat.price;state.owned.push(coat.id);}state.coat=coat.id;save();buildShop();toast(`${coat.name} · Your new adventure look`);});card.append(preview,title,description,button);grid.append(card);}}
+  function buildCoats(){
+    const grid=$('coats');grid.replaceChildren();const currentSaddle=saddles.find(s=>s.id===state.saddle);
+    for(const coat of coats){
+      const locked=!!coat.quizReward&&(state.quizLevel||0)<coat.tier,owned=state.owned.includes(coat.id),equipped=state.coat===coat.id;
+      const mystery=locked&&!!coat.surprise;
+      const card=document.createElement('article');card.className='coat-card'+(locked?' locked':'')+(mystery?' mystery':'');
+      const preview=document.createElement('canvas');preview.width=260;preview.height=150;
+      const previewCoat=mystery?{...coat,color:'#b9c1b9',mane:'#9aa39a',spots:false,pattern:null}:coat;
+      const pc=preview.getContext('2d');horse(pc,120,115,previewCoat,0,0,0,0,null,1.55,currentSaddle);
+      if(mystery){pc.font='bold 54px Georgia,serif';pc.fillStyle='#607757';pc.textAlign='center';pc.fillText('?',130,102);}
+      const title=document.createElement('h3');title.textContent=mystery?'??? Surprise Coat':coat.name;
+      const description=document.createElement('p');
+      description.textContent=mystery?'Finish the quiz to reveal this surprise coat!':locked?`Pass all 10 questions in quiz round ${coat.tier} to unlock.`:coat.description;
+      const button=document.createElement('button');
+      button.textContent=mystery?'Locked · Surprise':locked?`Locked · Pass round ${coat.tier}`:equipped?'Wearing this ♡':owned?'Wear this coat':`✦ ${coat.price} coins · Buy`;
+      button.className=equipped?'equipped':'';button.disabled=locked||equipped||(!owned&&state.coins<coat.price);
+      button.addEventListener('click',()=>{if(locked)return;if(!state.owned.includes(coat.id)){if(state.coins<coat.price)return;state.coins-=coat.price;state.owned.push(coat.id);}state.coat=coat.id;save();buildShop();toast(`${coat.name} · Your new adventure look`);});
+      card.append(preview,title,description,button);grid.append(card);
+    }
+  }
   function buildSaddles(){const grid=$('saddles');grid.replaceChildren();const currentCoat=coats.find(c=>c.id===state.coat);for(const saddle of saddles){const owned=state.saddleOwned.includes(saddle.id),equipped=state.saddle===saddle.id;const card=document.createElement('article');card.className='coat-card';const preview=document.createElement('canvas');preview.width=260;preview.height=150;horse(preview.getContext('2d'),120,115,currentCoat,0,0,0,0,null,1.55,saddle);const title=document.createElement('h3');title.textContent=saddle.name;const description=document.createElement('p');description.textContent=saddle.description;const button=document.createElement('button');button.textContent=equipped?(saddle.id==='none'?'Riding bareback ♡':'Wearing this ♡'):saddle.id==='none'?'Wear no saddle':owned?'Wear this saddle':`✦ ${saddle.price} coins · Buy`;button.className=equipped?'equipped':'';button.disabled=equipped||(!owned&&state.coins<saddle.price);button.addEventListener('click',()=>{if(!state.saddleOwned.includes(saddle.id)){if(state.coins<saddle.price)return;state.coins-=saddle.price;state.saddleOwned.push(saddle.id);}state.saddle=saddle.id;save();buildShop();toast(`${saddle.name} · Your new saddle`);});card.append(preview,title,description,button);grid.append(card);}}
-  let quizRound=0,quizIndex=0,quizScore=0,quizFinished=false;
+  let quizRound=0,quizIndex=0,quizScore=0,quizFinished=false,quizSurprise=false;
   function showQuiz(){
     keys.clear();pointer=null;if($('quiz').open)$('quiz').close();
-    quizRound=Math.min(state.quizLevel||0,quizRounds.length-1);quizIndex=0;quizScore=0;quizFinished=false;
-    renderQuiz();$('quiz').showModal();
+    const level=state.quizLevel||0;quizSurprise=level>=quizRounds.length;
+    quizRound=quizSurprise?(level-quizRounds.length)%quizRounds.length:Math.min(level,quizRounds.length-1);
+    quizIndex=0;quizScore=0;quizFinished=false;renderQuiz();$('quiz').showModal();
   }
   function renderQuiz(){
-    const round=quizRounds[quizRound],qs=round.questions,q=qs[quizIndex],reward=coats.find(c=>c.id===round.reward);
-    $('quiz-heading').textContent=`Round ${quizRound+1} of ${quizRounds.length}: ${reward.name}`;
+    const qs=quizRounds[quizRound].questions,q=qs[quizIndex];let note;
+    if(quizSurprise){
+      const n=Math.max(1,(state.quizLevel||0)-quizRounds.length+1);makeSurpriseCoat(n);
+      $('quiz-heading').textContent=`Surprise Round ${n}: ???`;note='Get all 10 right to reveal a surprise coat!';
+    }else{
+      const reward=coats.find(c=>c.id===quizRounds[quizRound].reward);
+      $('quiz-heading').textContent=`Round ${quizRound+1} of ${quizRounds.length}: ${reward.name}`;
+      note=`Get all 10 right to unlock the ${reward.name} coat.`;
+    }
     $('quiz-count').textContent=`Question ${quizIndex+1} of ${qs.length}`;
     $('quiz-bar').max=qs.length;$('quiz-bar').value=quizIndex;$('quiz-question').textContent=q.q;$('quiz-feedback').textContent='';
-    $('quiz-next').hidden=true;$('quiz-restart').hidden=true;$('quiz-note').hidden=false;$('quiz-note').textContent=`Get all ${qs.length} right to unlock the ${reward.name} coat.`;
+    $('quiz-next').hidden=true;$('quiz-restart').hidden=true;$('quiz-note').hidden=false;$('quiz-note').textContent=note;
     const wrap=$('quiz-choices');wrap.replaceChildren();
     q.choices.forEach((text,i)=>{const b=document.createElement('button');b.className='quiz-choice';b.textContent=text;b.addEventListener('click',()=>answerQuiz(i,b));wrap.append(b);});
   }
   function answerQuiz(choice,button){
     if(quizFinished)return;
-    const round=quizRounds[quizRound],qs=round.questions,q=qs[quizIndex],correct=choice===q.answer;
+    const qs=quizRounds[quizRound].questions,q=qs[quizIndex],correct=choice===q.answer;
     if(correct)quizScore++;
     const choices=$('quiz-choices').children;
     for(const b of choices)b.disabled=true;
@@ -262,22 +314,30 @@
   }
   function finishQuiz(){
     quizFinished=true;$('quiz-next').hidden=true;
-    const round=quizRounds[quizRound],qs=round.questions,reward=coats.find(c=>c.id===round.reward);
-    const all=quizScore===qs.length;
+    const qs=quizRounds[quizRound].questions,all=quizScore===qs.length;
     if(all){
-      if((state.quizLevel||0)<=quizRound){
-        state.quizLevel=(state.quizLevel||0)+1;if(!state.owned.includes(round.reward))state.owned.push(round.reward);
-        state.quizPassed=state.quizLevel>=1;save();toast(`Perfect! The ${reward.name} coat is unlocked!`);
-        $('quiz-feedback').textContent=`Perfect! ${quizScore}/${qs.length} — the ${reward.name} coat is yours!`;
+      if(quizSurprise){
+        const n=Math.max(1,(state.quizLevel||0)-quizRounds.length+1),reward=makeSurpriseCoat(n);
+        state.quizLevel=(state.quizLevel||0)+1;state.quizPassed=true;if(!state.owned.includes(reward.id))state.owned.push(reward.id);
+        ensureSurpriseCoats();save();toast(`Surprise! The ${reward.name} coat is unlocked!`);
+        $('quiz-feedback').textContent=`Surprise! 10/10 — you unlocked the ${reward.name} coat!`;
+        $('quiz-note').hidden=false;$('quiz-note').textContent='Another surprise coat is waiting! Tap Quiz again to reveal the next one.';
       }else{
-        $('quiz-feedback').textContent=`Perfect! ${quizScore}/${qs.length} again — you already have the ${reward.name} coat.`;
+        const round=quizRounds[quizRound],reward=coats.find(c=>c.id===round.reward);
+        if((state.quizLevel||0)<=quizRound){
+          state.quizLevel=(state.quizLevel||0)+1;if(!state.owned.includes(round.reward))state.owned.push(round.reward);
+          state.quizPassed=state.quizLevel>=1;save();toast(`Perfect! The ${reward.name} coat is unlocked!`);
+          $('quiz-feedback').textContent=`Perfect! ${quizScore}/${qs.length} — the ${reward.name} coat is yours!`;
+        }else{
+          $('quiz-feedback').textContent=`Perfect! ${quizScore}/${qs.length} again — you already have the ${reward.name} coat.`;
+        }
+        $('quiz-note').hidden=false;
+        $('quiz-note').textContent=state.quizLevel<quizRounds.length
+          ?`Next round: ${coats.find(c=>c.id===quizRounds[state.quizLevel].reward).name} — fun new questions await! Tap Quiz when you are ready.`
+          :'All 3 rounds done! Surprise coats are waiting — tap Quiz to reveal the next one.';
       }
-      $('quiz-note').hidden=false;
-      $('quiz-note').textContent=state.quizLevel<quizRounds.length
-        ?`Next round: ${coats.find(c=>c.id===quizRounds[state.quizLevel].reward).name} — fun new questions await! Tap Quiz when you are ready.`
-        :'You finished every quiz round! Play the hardest round anytime for fun.';
     }else{
-      $('quiz-feedback').textContent=`You got ${quizScore}/${qs.length}. Get all 10 right to unlock the ${reward.name} coat.`;
+      $('quiz-feedback').textContent=`You got ${quizScore}/${qs.length}. Get all 10 right to ${quizSurprise?'reveal the surprise coat':'unlock the '+coats.find(c=>c.id===quizRounds[quizRound].reward).name+' coat'}.`;
       $('quiz-restart').hidden=false;
     }
   }

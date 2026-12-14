@@ -22,7 +22,7 @@ function game(saved){
   const document={getElementById:id=>{if(!elements.has(id))elements.set(id,element(id==='world'?'CANVAS':'DIV'));return elements.get(id);},createElement:tag=>element(tag.toUpperCase()),addEventListener(){},activeElement:{tagName:'BODY'}};
   const sandbox={document,innerWidth:1280,innerHeight:720,devicePixelRatio:1,console,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},addEventListener:(name,fn)=>events[name]=fn,requestAnimationFrame:()=>{}};
   vm.createContext(sandbox);vm.runInContext(fs.readFileSync(path.join(__dirname,'../horse-catalog.js'),'utf8'),sandbox);
-  vm.runInContext(source.replace(/\}\)\(\);\s*$/, 'globalThis.gameTest={state,player,people,homes,pickups,keys,update,render,play,showShop,checkpoints,getRace:()=>race,showQuiz,quizRounds};})();'),sandbox);
+  vm.runInContext(source.replace(/\}\)\(\);\s*$/, 'globalThis.gameTest={state,player,people,homes,pickups,keys,update,render,play,showShop,checkpoints,getRace:()=>race,showQuiz,quizRounds,coats};})();'),sandbox);
   const g=sandbox.gameTest;g.elements=elements;g.storage=storage;g.events=events;g.play();return g;
 }
 test('starts with 500 coins and a white horse with black spots; draws the world',()=>{const g=game();assert.equal(g.state.coins,500);assert.equal(g.state.coat,'spots');assert.deepEqual(Array.from(g.state.owned),['spots']);g.render();});
@@ -50,7 +50,7 @@ test('saddles can be bought, equipped, and saved separately from coats',()=>{
   assert.equal(reload.state.saddle,'western');
   assert.ok(reload.state.saddleOwned.includes('western'));
 });
-test('three horse quiz rounds unlock cooler coats with fun questions',()=>{
+test('quiz rounds unlock fixed and endless surprise coats',()=>{
   const g=game();
   assert.equal(g.quizRounds.length,3);
   for(const r of g.quizRounds)assert.equal(r.questions.length,10);
@@ -65,10 +65,26 @@ test('three horse quiz rounds unlock cooler coats with fun questions',()=>{
   }
   assert.equal(g.state.quizPassed,true);
   for(const id of ['golden','galaxy','aurora'])assert.ok(g.state.owned.includes(id));
+  for(let s=1;s<=4;s++){
+    g.showQuiz();
+    assert.equal(g.elements.get('quiz-heading').textContent,'Surprise Round '+s+': ???');
+    for(const q of g.quizRounds[(s-1)%3].questions){
+      g.elements.get('quiz-choices').children[q.answer].dispatch('click');
+      if(g.elements.get('quiz-next').hidden===false)g.elements.get('quiz-next').dispatch('click');
+    }
+    assert.equal(g.state.quizLevel,3+s);
+    assert.ok(g.state.owned.includes('surprise-'+s));
+    const sc=g.coats.find(c=>c.id==='surprise-'+s);
+    assert.ok(sc&&sc.surprise===true&&sc.quizReward===true);
+  }
+  assert.equal(g.state.quizLevel,7);
   assert.equal(g.state.coat,'spots');
   const reload=game(g.storage.get('wildflower-valley'));
-  assert.equal(reload.state.quizLevel,3);
+  assert.equal(reload.state.quizLevel,7);
   for(const id of ['golden','galaxy','aurora'])assert.ok(reload.state.owned.includes(id));
+  for(let s=1;s<=4;s++)assert.ok(reload.state.owned.includes('surprise-'+s));
+  reload.showShop();
+  assert.ok(reload.elements.get('coats').children.some(c=>c.children[1].textContent==='??? Surprise Coat'));
 });
 test('corrupt storage recovers and world bounds contain movement',()=>{const g=game('{broken');assert.equal(g.state.coins,500);g.player.x=4180;g.keys.add('d');g.update(1);assert.equal(g.player.x,4160);const river=game();river.player.x=510;river.player.y=500;river.keys.add('a');river.update(.1);assert.equal(river.player.x,510);});
 
