@@ -128,7 +128,22 @@ export function createValleyRenderer(canvas, world) {
     const [c,g]=textureCanvas(512,256);g.fillStyle=coat.color;g.fillRect(0,0,512,256);
     for(let i=0;i<5000;i++){g.strokeStyle=i%2?'#ffffff0a':'#312a2410';g.beginPath();const x=random()*512,y=random()*256;g.moveTo(x,y);g.lineTo(x+3,y+.4);g.stroke();}
     if(coat.spots)for(let i=0;i<65;i++){const x=random()*512,y=35+random()*185,r=2+random()*7;g.fillStyle='#303132';g.beginPath();for(let j=0;j<10;j++){const a=j*Math.PI*2/10,rr=r*(.7+random()*.5);const px=x+Math.cos(a)*rr,py=y+Math.sin(a)*rr;j?g.lineTo(px,py):g.moveTo(px,py);}g.closePath();g.fill();}
-    if(coat.pattern){g.fillStyle=coat.pattern==='pinto'?'#815037':coat.pattern==='dapple'?'#e2e4dc':'#f1ded1';for(let i=0;i<(coat.pattern==='roan'?1600:coat.pattern==='pinto'?12:65);i++){g.beginPath();g.ellipse(random()*512,random()*256,coat.pattern==='pinto'?20+random()*40:coat.pattern==='roan'?1:5+random()*6,coat.pattern==='pinto'?15+random()*30:coat.pattern==='roan'?1:4+random()*5,random()*3,0,7);g.fill();}}
+    if(coat.pattern){
+      if(coat.pattern==='galaxy'){
+        for(let i=0;i<18;i++){g.fillStyle=['#6b4bb8','#3a7bd5','#9b5de5','#2b1b5a'][i%4];g.globalAlpha=.32;g.beginPath();g.ellipse(random()*512,random()*256,30+random()*60,20+random()*40,random()*3,0,7);g.fill();}
+        g.globalAlpha=1;
+        for(let i=0;i<320;i++){g.fillStyle=['#ffffff','#ffe9a8','#bfe7ff','#ffc2e0'][i%4];g.beginPath();g.arc(random()*512,random()*256,.6+random()*1.9,0,7);g.fill();}
+      }else if(coat.pattern==='rainbow'){
+        const cols=['#ff8fa3','#ffd166','#8bd3ff','#9be7a8','#c9a7ff','#ff9f6e'];
+        for(let i=0;i<150;i++){g.fillStyle=cols[i%6];g.globalAlpha=.55;g.beginPath();g.ellipse(random()*512,random()*256,8+random()*24,6+random()*18,random()*3,0,7);g.fill();}
+        g.globalAlpha=1;
+        for(let i=0;i<70;i++){g.fillStyle='#ffffff';g.globalAlpha=.55;g.beginPath();g.arc(random()*512,random()*256,.8+random()*1.6,0,7);g.fill();}
+        g.globalAlpha=1;
+      }else{
+        g.fillStyle=coat.pattern==='pinto'?'#815037':coat.pattern==='dapple'?'#e2e4dc':'#f1ded1';
+        for(let i=0;i<(coat.pattern==='roan'?1600:coat.pattern==='pinto'?12:65);i++){g.beginPath();g.ellipse(random()*512,random()*256,coat.pattern==='pinto'?20+random()*40:coat.pattern==='roan'?1:5+random()*6,coat.pattern==='pinto'?15+random()*30:coat.pattern==='roan'?1:4+random()*5,random()*3,0,7);g.fill();}
+      }
+    }
     const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;return mat('#ffffff',{map:texture,roughness:.68});
   }
   const horseMats=new Map(world.coats.map(c=>[c.id,coatMaterial(c)]));

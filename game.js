@@ -10,7 +10,9 @@
     {id:'palomino',name:'Honeybee',description:'A little sunshine wherever you go.',color:'#d6b36c',mane:'#fff0c4',price:250},
     {id:'gray',name:'Silver Mist',description:'Soft silver and a windswept mane.',color:'#aab8b7',mane:'#e4e9dd',price:200},
     {id:'rose',name:'Rosewater',description:'A touch of wildflower magic.',color:'#d6a7a6',mane:'#835b75',price:350},
-    {id:'golden',name:'Golden Star',description:'A shimmering golden coat for quiz champions.',color:'#e8c464',mane:'#fff3c3',pattern:'dapple',price:0,quizReward:true}
+    {id:'golden',name:'Golden Star',description:'A shimmering golden coat for quiz champions.',color:'#e8c464',mane:'#fff3c3',pattern:'dapple',price:0,quizReward:true,tier:1},
+    {id:'galaxy',name:'Galaxy Dream',description:'A starry night sky stitched into a coat.',color:'#3a2d6e',mane:'#f0d6ff',pattern:'galaxy',price:0,quizReward:true,tier:2},
+    {id:'aurora',name:'Aurora Rainbow',description:'Glowing ribbons of rainbow light in a coat.',color:'#5ec8c8',mane:'#ffe9a8',pattern:'rainbow',price:0,quizReward:true,tier:3}
   ];
   coats.push(...globalThis.HorseCatalog.extra.map(c=>({...c,description:c.build==='pony'?'A smaller pony for big adventures.':c.build==='draft'?'A tall, sturdy meadow companion.':'A beautiful new coat for the valley.'})));
   const saddles = [
@@ -21,17 +23,43 @@
     {id:'rainbow',name:'Rainbow Ribbon',description:'A bright padded saddle for show days.',price:280,color:'#5a4a8a',pad:'#f2ead6',trim:'#d88aa0',style:'rainbow'},
     {id:'royal',name:'Royal Velvet',description:'Deep velvet with a golden trim.',price:360,color:'#5b2f63',pad:'#e8d7ef',trim:'#d4b25e',style:'royal'}
   ];
-  const quizQuestions = [
-    {q:'Which gait is the fastest?',choices:['Walk','Trot','Canter','Gallop'],answer:3},
-    {q:'What is a young female horse called?',choices:['A filly','A colt','A mare','A gelding'],answer:0},
-    {q:'What is a castrated male horse called?',choices:['A stallion','A gelding','A mare','A foal'],answer:1},
-    {q:'Can horses breathe through their mouths?',choices:['Yes, when galloping','No — only through their noses','Yes, always','Only when sleeping'],answer:1},
-    {q:'What is the highest point of a horse’s back, between the shoulder blades, called?',choices:['The croup','The hock','The withers','The pastern'],answer:2},
-    {q:'How many stomachs do horses have?',choices:['One','Two','Three','Four'],answer:0},
-    {q:'Which human food is toxic to horses?',choices:['Carrots','Apples','Chocolate','Oats'],answer:2},
-    {q:'What is the soft, V-shaped part on the underside of a horse’s hoof called?',choices:['The sole','The frog','The hoof wall','The coronet'],answer:1},
-    {q:'About how long is a horse pregnant before giving birth?',choices:['3 months','6 months','11 months','18 months'],answer:2},
-    {q:'About how many times per minute does an adult horse’s heart beat at rest?',choices:['28–44','60–90','100–130','150–180'],answer:0}
+  const quizRounds = [
+    {reward:'golden',questions:[
+      {q:'Which gait is the fastest?',choices:['Walk','Trot','Canter','Gallop'],answer:3},
+      {q:'What is a young female horse called?',choices:['A filly','A colt','A mare','A gelding'],answer:0},
+      {q:'What is a castrated male horse called?',choices:['A stallion','A gelding','A mare','A foal'],answer:1},
+      {q:'Can horses breathe through their mouths?',choices:['Yes, when galloping','No — only through their noses','Yes, always','Only when sleeping'],answer:1},
+      {q:'What is the highest point of a horse’s back, between the shoulder blades, called?',choices:['The croup','The hock','The withers','The pastern'],answer:2},
+      {q:'How many stomachs do horses have?',choices:['One','Two','Three','Four'],answer:0},
+      {q:'Which human food is toxic to horses?',choices:['Carrots','Apples','Chocolate','Oats'],answer:2},
+      {q:'What is the soft, V-shaped part on the underside of a horse’s hoof called?',choices:['The sole','The frog','The hoof wall','The coronet'],answer:1},
+      {q:'About how long is a horse pregnant before giving birth?',choices:['3 months','6 months','11 months','18 months'],answer:2},
+      {q:'About how many times per minute does an adult horse’s heart beat at rest?',choices:['28–44','60–90','100–130','150–180'],answer:0}
+    ]},
+    {reward:'galaxy',questions:[
+      {q:'What is the average body temperature of an adult horse?',choices:['95–97°F','99–101°F','102–104°F','90–92°F'],answer:1},
+      {q:'About how many bones does a horse have?',choices:['About 105','About 305','About 205','About 405'],answer:2},
+      {q:'A horse’s hock joint is most like which human joint?',choices:['The knee','The hip','The ankle','The wrist'],answer:2},
+      {q:'A horse whose mother is a horse and whose father is a donkey is called…',choices:['A hinny','A zorse','A mule','A donkey'],answer:2},
+      {q:'Which soft part of the hoof helps absorb shock and pump blood?',choices:['The sole','The hoof wall','The coronet','The frog'],answer:3},
+      {q:'What is a normal resting breathing rate for an adult horse?',choices:['20–30 breaths per minute','8–16 breaths per minute','35–45 breaths per minute','50–60 breaths per minute'],answer:1},
+      {q:'Why do horses need to eat little and often?',choices:['They have no teeth','They cannot drink water','Their stomach is small','They sleep standing up'],answer:2},
+      {q:'What is the study of horses called?',choices:['Ornithology','Hippology','Entomology','Ichthyology'],answer:1},
+      {q:'Where are a horse’s blind spots?',choices:['Only behind it','Only in front of it','They have no blind spots','Directly in front and directly behind it'],answer:3},
+      {q:'Which of these is a natural gaited horse breed?',choices:['Thoroughbred','Arabian','Quarter Horse','Icelandic'],answer:3}
+    ]},
+    {reward:'aurora',questions:[
+      {q:'How many neck bones (cervical vertebrae) does a horse have?',choices:['5','9','7','12'],answer:2},
+      {q:'What kind of digestive system does a horse have?',choices:['Ruminant','Carnivore','Omnivore','Hindgut fermenter'],answer:3},
+      {q:'What is the horse’s equivalent of a human knee?',choices:['The hock','The fetlock','The stifle','The cannon'],answer:2},
+      {q:'How many teeth does an adult mare usually have?',choices:['24–28','44–48','10–14','36–40'],answer:3},
+      {q:'A true white horse usually has what color skin?',choices:['White','Pink','Gray','Black'],answer:1},
+      {q:'Which of these can a horse NOT do?',choices:['See almost all the way around','Sleep standing up','Breathe through its mouth','Sweat to cool down'],answer:2},
+      {q:'About how fast can a horse gallop?',choices:['5–10 mph','15–20 mph','25–30 mph','50–60 mph'],answer:2},
+      {q:'Which is the largest organ of a horse’s body?',choices:['The liver','The skin','The lungs','The heart'],answer:1},
+      {q:'A horse whose father is a zebra is called a…',choices:['A mule','A hinny','A zorse','A zonkey'],answer:2},
+      {q:'What is the average lifespan of a well-cared-for horse?',choices:['5–10 years','25–30 years','15–20 years','50–60 years'],answer:1}
+    ]}
   ];
   let saved; try { saved = JSON.parse(localStorage.getItem('wildflower-valley') || 'null'); } catch {}
   const state = {coins:500,owned:['spots'],coat:'spots',saddle:'none',saddleOwned:['none'],goals:{},...saved};
@@ -42,9 +70,14 @@
   state.saddleOwned = Array.isArray(state.saddleOwned) ? state.saddleOwned.filter(id=>saddles.some(s=>s.id===id)) : ['none'];
   if (!state.saddleOwned.includes('none')) state.saddleOwned.push('none');
   if (!state.saddleOwned.includes(state.saddle)) state.saddle='none';
-  if (state.owned.includes('golden')) state.quizPassed = true;
   state.quizPassed = state.quizPassed === true;
-  if (state.quizPassed && !state.owned.includes('golden')) state.owned.push('golden');
+  state.quizLevel = Number.isFinite(state.quizLevel) ? Math.max(0, Math.min(quizRounds.length, Math.floor(state.quizLevel))) : 0;
+  if (state.quizPassed) state.quizLevel = Math.max(state.quizLevel, 1);
+  if (state.owned.includes('golden')) state.quizLevel = Math.max(state.quizLevel, 1);
+  if (state.owned.includes('galaxy')) state.quizLevel = Math.max(state.quizLevel, 2);
+  if (state.owned.includes('aurora')) state.quizLevel = Math.max(state.quizLevel, 3);
+  state.quizPassed = state.quizLevel >= 1;
+  for (let i = 0; i < state.quizLevel; i++) { const reward = quizRounds[i].reward; if (!state.owned.includes(reward)) state.owned.push(reward); }
   state.goals = state.goals && typeof state.goals==='object' ? state.goals : {};
   const player = {x:1240,y:1150,dir:0,moving:0,step:0,jump:0,jumpDuration:.48,runningJump:false,safeX:1240,safeY:1150,rider:null};
   let width=innerWidth,height=innerHeight,camera={x:player.x,y:player.y},time=0,last=0,toastUntil=0,started=false,explored=0;
@@ -92,6 +125,8 @@
     line(c,[[22,-53],[17,-43],[15,-34]],coat.mane,7);ellipse(c,39,-50,2,2,'#303b33');ellipse(c,49,-44,1.5,1.5,'#7d8170');
     if(coat.spots){for(const [sx,sy,rx,ry] of [[-20,-28,6,7],[-3,-19,7,5],[12,-29,6,6],[28,-47,4,5],[-10,-34,4,3]])ellipse(c,sx,sy,rx,ry,'#41443b');}
     if(coat.id==='golden'){for(const [sx,sy,rx,ry] of [[-18,-28,2.5,2.5],[-4,-20,2,1.6],[12,-27,2.2,2.2],[24,-46,1.8,1.8],[-12,-34,1.5,1.5]])ellipse(c,sx,sy,rx,ry,'#fff7cf');}
+    if(coat.pattern==='galaxy'){const cs=['#ffffff','#ffe9a8','#ffc2e0','#bfe7ff'];for(let i=0;i<12;i++){const sx=-25+i*5,sy=-34+((i*7)%16)-4;ellipse(c,sx,sy,1.4+(i%3)*.5,1.4+(i%2)*.6,cs[i%cs.length]);}}
+    if(coat.pattern==='rainbow'){const cs=['#ff8fa3','#ffd166','#8bd3ff','#9be7a8','#c9a7ff','#ffffff'];for(let i=0;i<13;i++){const sx=-25+i*4.6,sy=-34+((i*5)%16)-4;ellipse(c,sx,sy,1.6,1.6,cs[i%cs.length]);}}
     if(saddle&&saddle.id!=='none'){
       const pad=saddle.pad||'#d9c39a',leather=saddle.color||'#8a5a33',trim=saddle.trim||'#c9a15d';
       ellipse(c,-4,-34,28,9,pad);
@@ -197,41 +232,56 @@
     $('shop-copy').textContent=shopTab==='coats'?'A different coat. The same wild heart.':'A different saddle for every adventure.';
   }
   function buildShop(){buildCoats();buildSaddles();syncShopTab();}
-  function buildCoats(){const grid=$('coats');grid.replaceChildren();const currentSaddle=saddles.find(s=>s.id===state.saddle);for(const coat of coats){const locked=!!coat.quizReward&&!state.quizPassed,owned=state.owned.includes(coat.id),equipped=state.coat===coat.id;const card=document.createElement('article');card.className='coat-card'+(locked?' locked':'');const preview=document.createElement('canvas');preview.width=260;preview.height=150;horse(preview.getContext('2d'),120,115,coat,0,0,0,0,null,1.55,currentSaddle);const title=document.createElement('h3');title.textContent=coat.name;const description=document.createElement('p');description.textContent=locked?'Pass all 10 horse-quiz questions to unlock.':coat.description;const button=document.createElement('button');button.textContent=locked?'Locked · Pass the quiz':equipped?'Wearing this ♡':owned?'Wear this coat':`✦ ${coat.price} coins · Buy`;button.className=equipped?'equipped':'';button.disabled=locked||equipped||(!owned&&state.coins<coat.price);button.addEventListener('click',()=>{if(locked)return;if(!state.owned.includes(coat.id)){if(state.coins<coat.price)return;state.coins-=coat.price;state.owned.push(coat.id);}state.coat=coat.id;save();buildShop();toast(`${coat.name} · Your new adventure look`);});card.append(preview,title,description,button);grid.append(card);}}
+  function buildCoats(){const grid=$('coats');grid.replaceChildren();const currentSaddle=saddles.find(s=>s.id===state.saddle);for(const coat of coats){const locked=!!coat.quizReward&&(state.quizLevel||0)<coat.tier,owned=state.owned.includes(coat.id),equipped=state.coat===coat.id;const card=document.createElement('article');card.className='coat-card'+(locked?' locked':'');const preview=document.createElement('canvas');preview.width=260;preview.height=150;horse(preview.getContext('2d'),120,115,coat,0,0,0,0,null,1.55,currentSaddle);const title=document.createElement('h3');title.textContent=coat.name;const description=document.createElement('p');description.textContent=locked?`Pass all 10 questions in quiz round ${coat.tier} to unlock.`:coat.description;const button=document.createElement('button');button.textContent=locked?`Locked · Pass round ${coat.tier}`:equipped?'Wearing this ♡':owned?'Wear this coat':`✦ ${coat.price} coins · Buy`;button.className=equipped?'equipped':'';button.disabled=locked||equipped||(!owned&&state.coins<coat.price);button.addEventListener('click',()=>{if(locked)return;if(!state.owned.includes(coat.id)){if(state.coins<coat.price)return;state.coins-=coat.price;state.owned.push(coat.id);}state.coat=coat.id;save();buildShop();toast(`${coat.name} · Your new adventure look`);});card.append(preview,title,description,button);grid.append(card);}}
   function buildSaddles(){const grid=$('saddles');grid.replaceChildren();const currentCoat=coats.find(c=>c.id===state.coat);for(const saddle of saddles){const owned=state.saddleOwned.includes(saddle.id),equipped=state.saddle===saddle.id;const card=document.createElement('article');card.className='coat-card';const preview=document.createElement('canvas');preview.width=260;preview.height=150;horse(preview.getContext('2d'),120,115,currentCoat,0,0,0,0,null,1.55,saddle);const title=document.createElement('h3');title.textContent=saddle.name;const description=document.createElement('p');description.textContent=saddle.description;const button=document.createElement('button');button.textContent=equipped?(saddle.id==='none'?'Riding bareback ♡':'Wearing this ♡'):saddle.id==='none'?'Wear no saddle':owned?'Wear this saddle':`✦ ${saddle.price} coins · Buy`;button.className=equipped?'equipped':'';button.disabled=equipped||(!owned&&state.coins<saddle.price);button.addEventListener('click',()=>{if(!state.saddleOwned.includes(saddle.id)){if(state.coins<saddle.price)return;state.coins-=saddle.price;state.saddleOwned.push(saddle.id);}state.saddle=saddle.id;save();buildShop();toast(`${saddle.name} · Your new saddle`);});card.append(preview,title,description,button);grid.append(card);}}
-  let quizIndex=0,quizScore=0,quizFinished=false;
-  function showQuiz(){keys.clear();pointer=null;quizIndex=0;quizScore=0;quizFinished=false;renderQuiz();$('quiz').showModal();}
+  let quizRound=0,quizIndex=0,quizScore=0,quizFinished=false;
+  function showQuiz(){
+    keys.clear();pointer=null;if($('quiz').open)$('quiz').close();
+    quizRound=Math.min(state.quizLevel||0,quizRounds.length-1);quizIndex=0;quizScore=0;quizFinished=false;
+    renderQuiz();$('quiz').showModal();
+  }
   function renderQuiz(){
-    const q=quizQuestions[quizIndex];$('quiz-count').textContent=`Question ${quizIndex+1} of ${quizQuestions.length}`;
-    $('quiz-bar').value=quizIndex;$('quiz-question').textContent=q.q;$('quiz-feedback').textContent='';
-    $('quiz-next').hidden=true;$('quiz-restart').hidden=true;$('quiz-note').hidden=false;
+    const round=quizRounds[quizRound],qs=round.questions,q=qs[quizIndex],reward=coats.find(c=>c.id===round.reward);
+    $('quiz-heading').textContent=`Round ${quizRound+1} of ${quizRounds.length}: ${reward.name}`;
+    $('quiz-count').textContent=`Question ${quizIndex+1} of ${qs.length}`;
+    $('quiz-bar').max=qs.length;$('quiz-bar').value=quizIndex;$('quiz-question').textContent=q.q;$('quiz-feedback').textContent='';
+    $('quiz-next').hidden=true;$('quiz-restart').hidden=true;$('quiz-note').hidden=false;$('quiz-note').textContent=`Get all ${qs.length} right to unlock the ${reward.name} coat.`;
     const wrap=$('quiz-choices');wrap.replaceChildren();
     q.choices.forEach((text,i)=>{const b=document.createElement('button');b.className='quiz-choice';b.textContent=text;b.addEventListener('click',()=>answerQuiz(i,b));wrap.append(b);});
   }
   function answerQuiz(choice,button){
     if(quizFinished)return;
-    const q=quizQuestions[quizIndex],correct=choice===q.answer;
+    const round=quizRounds[quizRound],qs=round.questions,q=qs[quizIndex],correct=choice===q.answer;
     if(correct)quizScore++;
     const choices=$('quiz-choices').children;
     for(const b of choices)b.disabled=true;
     if(button)button.className='quiz-choice '+(correct?'correct':'wrong');
     if(!correct&&choices[q.answer])choices[q.answer].className='quiz-choice correct';
     $('quiz-feedback').textContent=correct?'That’s right!':`Not quite — the answer is “${q.choices[q.answer]}”.`;
-    if(quizIndex===quizQuestions.length-1)finishQuiz();else $('quiz-next').hidden=false;
+    if(quizIndex===qs.length-1)finishQuiz();else $('quiz-next').hidden=false;
   }
   function finishQuiz(){
     quizFinished=true;$('quiz-next').hidden=true;
-    const all=quizScore===quizQuestions.length;
+    const round=quizRounds[quizRound],qs=round.questions,reward=coats.find(c=>c.id===round.reward);
+    const all=quizScore===qs.length;
     if(all){
-      if(!state.quizPassed){state.quizPassed=true;if(!state.owned.includes('golden'))state.owned.push('golden');save();toast('Perfect quiz! The Golden Star coat is unlocked!');}
-      $('quiz-feedback').textContent=`Perfect! ${quizScore}/${quizQuestions.length} — the Golden Star coat is yours!`;
-      $('quiz-note').hidden=false;$('quiz-note').textContent='Visit the tack shop to wear your new Golden Star coat.';
+      if((state.quizLevel||0)<=quizRound){
+        state.quizLevel=(state.quizLevel||0)+1;if(!state.owned.includes(round.reward))state.owned.push(round.reward);
+        state.quizPassed=state.quizLevel>=1;save();toast(`Perfect! The ${reward.name} coat is unlocked!`);
+        $('quiz-feedback').textContent=`Perfect! ${quizScore}/${qs.length} — the ${reward.name} coat is yours!`;
+      }else{
+        $('quiz-feedback').textContent=`Perfect! ${quizScore}/${qs.length} again — you already have the ${reward.name} coat.`;
+      }
+      $('quiz-note').hidden=false;
+      $('quiz-note').textContent=state.quizLevel<quizRounds.length
+        ?`Next round: ${coats.find(c=>c.id===quizRounds[state.quizLevel].reward).name} — the questions get even harder! Tap Quiz when you are ready.`
+        :'You finished every quiz round! Play the hardest round anytime for fun.';
     }else{
-      $('quiz-feedback').textContent=`You got ${quizScore}/${quizQuestions.length}. Get all 10 right to unlock the coat.`;
+      $('quiz-feedback').textContent=`You got ${quizScore}/${qs.length}. Get all 10 right to unlock the ${reward.name} coat.`;
       $('quiz-restart').hidden=false;
     }
   }
-  function nextQuiz(){if(quizIndex<quizQuestions.length-1){quizIndex++;renderQuiz();}}
+  function nextQuiz(){const qs=quizRounds[quizRound].questions;if(quizIndex<qs.length-1){quizIndex++;renderQuiz();}}
   function restartQuiz(){quizIndex=0;quizScore=0;quizFinished=false;renderQuiz();}
   function play(){if($('welcome').open)$('welcome').close();started=true;keys.clear();canvas.focus();}
   $('play').onclick=play;$('close-welcome').onclick=play;$('welcome').addEventListener('cancel',()=>{started=true;});$('help').onclick=()=>{keys.clear();pointer=null;$('welcome').showModal();};$('open-shop').onclick=showShop;$('fence-jump').addEventListener('click',()=>{canvas.focus();jump(true);});$('tab-coats').addEventListener('click',()=>{shopTab='coats';syncShopTab();});$('tab-saddles').addEventListener('click',()=>{shopTab='saddles';syncShopTab();});$('open-quiz').addEventListener('click',showQuiz);$('quiz-next').addEventListener('click',nextQuiz);$('quiz-restart').addEventListener('click',restartQuiz);$('close-quiz').addEventListener('click',()=>$('quiz').close());$('quiz').addEventListener('close',()=>canvas.focus());$('close-shop').onclick=()=>$('shop').close();
