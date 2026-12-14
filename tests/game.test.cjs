@@ -50,7 +50,7 @@ test('saddles can be bought, equipped, and saved separately from coats',()=>{
   assert.equal(reload.state.saddle,'western');
   assert.ok(reload.state.saddleOwned.includes('western'));
 });
-test('three horse quiz rounds unlock cooler coats as the questions get harder',()=>{
+test('three horse quiz rounds unlock cooler coats with fun questions',()=>{
   const g=game();
   assert.equal(g.quizRounds.length,3);
   for(const r of g.quizRounds)assert.equal(r.questions.length,10);

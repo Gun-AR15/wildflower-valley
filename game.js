@@ -37,28 +37,28 @@
       {q:'What is a group of horses called?',choices:['A flock','A pack','A herd','A school'],answer:2}
     ]},
     {reward:'galaxy',questions:[
-      {q:'Which gait is the fastest?',choices:['Walk','Trot','Canter','Gallop'],answer:3},
-      {q:'What is a young female horse called?',choices:['A filly','A colt','A mare','A gelding'],answer:0},
-      {q:'What is a castrated male horse called?',choices:['A stallion','A gelding','A mare','A foal'],answer:1},
-      {q:'Can horses breathe through their mouths?',choices:['Yes, when galloping','No — only through their noses','Yes, always','Only when sleeping'],answer:1},
-      {q:'What is the highest point of a horse’s back, between the shoulder blades, called?',choices:['The croup','The hock','The withers','The pastern'],answer:2},
-      {q:'How many stomachs do horses have?',choices:['One','Two','Three','Four'],answer:0},
-      {q:'Which human food is toxic to horses?',choices:['Carrots','Apples','Chocolate','Oats'],answer:2},
-      {q:'What is the soft, V-shaped part on the underside of a horse’s hoof called?',choices:['The sole','The frog','The hoof wall','The coronet'],answer:1},
-      {q:'About how long is a horse pregnant before giving birth?',choices:['3 months','6 months','11 months','18 months'],answer:2},
-      {q:'About how many times per minute does an adult horse’s heart beat at rest?',choices:['28–44','60–90','100–130','150–180'],answer:0}
+      {q:'What is a male horse called?',choices:['A mare','A stallion','A foal','A filly'],answer:1},
+      {q:'What is a baby female horse called?',choices:['A colt','A mare','A filly','A gelding'],answer:2},
+      {q:'What do horses wear on their feet?',choices:['Sneakers','Socks','Horseshoes','Sandals'],answer:2},
+      {q:'What should you wear on your head when riding?',choices:['A crown','A party hat','A riding helmet','A scarf'],answer:2},
+      {q:'What do you call a person who rides a horse?',choices:['A pilot','A rider','A chef','A swimmer'],answer:1},
+      {q:'What is a horse’s tail made of?',choices:['Hair','Feathers','Scales','Leaves'],answer:0},
+      {q:'Which of these is a horse color?',choices:['Blue','Green','Chestnut','Purple'],answer:2},
+      {q:'What do horses like to do in a field?',choices:['Swim in the sea','Run and graze','Climb trees','Build nests'],answer:1},
+      {q:'Which of these is a healthy snack for a horse?',choices:['Chocolate','Candy bar','Coffee','Carrots'],answer:3},
+      {q:'What do you call a horse’s coat?',choices:['Its shoes','Its teeth','Its saddle','Its hair'],answer:3}
     ]},
     {reward:'aurora',questions:[
-      {q:'Which of these is a natural gaited horse breed?',choices:['Thoroughbred','Arabian','Quarter Horse','Icelandic'],answer:3},
-      {q:'A horse whose mother is a horse and whose father is a donkey is called…',choices:['A hinny','A zorse','A mule','A donkey'],answer:2},
-      {q:'What is a normal resting breathing rate for an adult horse?',choices:['20–30 breaths per minute','8–16 breaths per minute','35–45 breaths per minute','50–60 breaths per minute'],answer:1},
-      {q:'Why do horses need to eat little and often?',choices:['They have no teeth','They cannot drink water','Their stomach is small','They sleep standing up'],answer:2},
-      {q:'Where are a horse’s blind spots?',choices:['Only behind it','Only in front of it','They have no blind spots','Directly in front and directly behind it'],answer:3},
-      {q:'What is a pinto horse?',choices:['A horse with patches of two colors','A horse with stripes','A horse with spots only','A horse with no mane'],answer:0},
-      {q:'Where is a horse’s hock?',choices:['On its hind leg','On its front leg','On its neck','On its head'],answer:0},
-      {q:'What part of a horse is measured to find its height?',choices:['The withers','The hock','The muzzle','The tail'],answer:0},
-      {q:'Which is the largest organ of a horse’s body?',choices:['The liver','The skin','The lungs','The heart'],answer:1},
-      {q:'About how fast can a horse gallop?',choices:['5–10 mph','15–20 mph','25–30 mph','50–60 mph'],answer:2}
+      {q:'Which of these is a horse breed?',choices:['Poodle','Arabian','Beagle','Siamese'],answer:1},
+      {q:'What is the hair on a horse’s neck called?',choices:['The tail','The mane','The hoof','The ear'],answer:1},
+      {q:'Which of these can a horse do?',choices:['Fly','Climb trees','Gallop','Swim under water'],answer:2},
+      {q:'What kind of animal is a horse?',choices:['A fish','A reptile','A bird','A mammal'],answer:3},
+      {q:'What do horses use to chew their food?',choices:['A beak','Teeth','Flippers','Claws'],answer:1},
+      {q:'How many ears does a horse have?',choices:['Four','Six','Two','Eight'],answer:2},
+      {q:'What is a horse’s bed in a stable often made of?',choices:['Glass','Straw','Stone','Plastic'],answer:1},
+      {q:'What does “pinto” mean for a horse?',choices:['Stripes','Spots only','Patches of two colors','No hair'],answer:2},
+      {q:'Which is the fastest gait of a horse?',choices:['Walk','Trot','Canter','Gallop'],answer:3},
+      {q:'Where do you put a saddle on a horse?',choices:['On its head','On its tail','On its back','On its ear'],answer:2}
     ]}
   ];
   let saved; try { saved = JSON.parse(localStorage.getItem('wildflower-valley') || 'null'); } catch {}
@@ -274,7 +274,7 @@
       }
       $('quiz-note').hidden=false;
       $('quiz-note').textContent=state.quizLevel<quizRounds.length
-        ?`Next round: ${coats.find(c=>c.id===quizRounds[state.quizLevel].reward).name} — the questions get even harder! Tap Quiz when you are ready.`
+        ?`Next round: ${coats.find(c=>c.id===quizRounds[state.quizLevel].reward).name} — fun new questions await! Tap Quiz when you are ready.`
         :'You finished every quiz round! Play the hardest round anytime for fun.';
     }else{
       $('quiz-feedback').textContent=`You got ${quizScore}/${qs.length}. Get all 10 right to unlock the ${reward.name} coat.`;
