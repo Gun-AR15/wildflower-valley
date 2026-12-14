@@ -25,6 +25,18 @@
   ];
   const quizRounds = [
     {reward:'golden',questions:[
+      {q:'What is a baby horse called?',choices:['A foal','A calf','A puppy','A kitten'],answer:0},
+      {q:'How many legs does a horse have?',choices:['Two','Four','Six','Eight'],answer:1},
+      {q:'What is a female horse called?',choices:['A mare','A stallion','A colt','A foal'],answer:0},
+      {q:'What sound does a horse make?',choices:['A bark','A moo','A neigh','A quack'],answer:2},
+      {q:'What is a horse’s foot called?',choices:['A paw','A claw','A hoof','A fin'],answer:2},
+      {q:'What do horses mostly eat?',choices:['Hay and grass','Candy','Pizza','Cookies'],answer:0},
+      {q:'What is a horse’s home called?',choices:['A nest','A stable','A burrow','A den'],answer:1},
+      {q:'What should a horse always have fresh?',choices:['Juice','Soda','Water','Milk'],answer:2},
+      {q:'Which tool helps brush a horse?',choices:['A hammer','A spoon','A curry comb','A pencil'],answer:2},
+      {q:'What is a group of horses called?',choices:['A flock','A pack','A herd','A school'],answer:2}
+    ]},
+    {reward:'galaxy',questions:[
       {q:'Which gait is the fastest?',choices:['Walk','Trot','Canter','Gallop'],answer:3},
       {q:'What is a young female horse called?',choices:['A filly','A colt','A mare','A gelding'],answer:0},
       {q:'What is a castrated male horse called?',choices:['A stallion','A gelding','A mare','A foal'],answer:1},
@@ -36,29 +48,17 @@
       {q:'About how long is a horse pregnant before giving birth?',choices:['3 months','6 months','11 months','18 months'],answer:2},
       {q:'About how many times per minute does an adult horse’s heart beat at rest?',choices:['28–44','60–90','100–130','150–180'],answer:0}
     ]},
-    {reward:'galaxy',questions:[
-      {q:'What is the average body temperature of an adult horse?',choices:['95–97°F','99–101°F','102–104°F','90–92°F'],answer:1},
-      {q:'About how many bones does a horse have?',choices:['About 105','About 305','About 205','About 405'],answer:2},
-      {q:'A horse’s hock joint is most like which human joint?',choices:['The knee','The hip','The ankle','The wrist'],answer:2},
+    {reward:'aurora',questions:[
+      {q:'Which of these is a natural gaited horse breed?',choices:['Thoroughbred','Arabian','Quarter Horse','Icelandic'],answer:3},
       {q:'A horse whose mother is a horse and whose father is a donkey is called…',choices:['A hinny','A zorse','A mule','A donkey'],answer:2},
-      {q:'Which soft part of the hoof helps absorb shock and pump blood?',choices:['The sole','The hoof wall','The coronet','The frog'],answer:3},
       {q:'What is a normal resting breathing rate for an adult horse?',choices:['20–30 breaths per minute','8–16 breaths per minute','35–45 breaths per minute','50–60 breaths per minute'],answer:1},
       {q:'Why do horses need to eat little and often?',choices:['They have no teeth','They cannot drink water','Their stomach is small','They sleep standing up'],answer:2},
-      {q:'What is the study of horses called?',choices:['Ornithology','Hippology','Entomology','Ichthyology'],answer:1},
       {q:'Where are a horse’s blind spots?',choices:['Only behind it','Only in front of it','They have no blind spots','Directly in front and directly behind it'],answer:3},
-      {q:'Which of these is a natural gaited horse breed?',choices:['Thoroughbred','Arabian','Quarter Horse','Icelandic'],answer:3}
-    ]},
-    {reward:'aurora',questions:[
-      {q:'How many neck bones (cervical vertebrae) does a horse have?',choices:['5','9','7','12'],answer:2},
-      {q:'What kind of digestive system does a horse have?',choices:['Ruminant','Carnivore','Omnivore','Hindgut fermenter'],answer:3},
-      {q:'What is the horse’s equivalent of a human knee?',choices:['The hock','The fetlock','The stifle','The cannon'],answer:2},
-      {q:'How many teeth does an adult mare usually have?',choices:['24–28','44–48','10–14','36–40'],answer:3},
-      {q:'A true white horse usually has what color skin?',choices:['White','Pink','Gray','Black'],answer:1},
-      {q:'Which of these can a horse NOT do?',choices:['See almost all the way around','Sleep standing up','Breathe through its mouth','Sweat to cool down'],answer:2},
-      {q:'About how fast can a horse gallop?',choices:['5–10 mph','15–20 mph','25–30 mph','50–60 mph'],answer:2},
+      {q:'What is a pinto horse?',choices:['A horse with patches of two colors','A horse with stripes','A horse with spots only','A horse with no mane'],answer:0},
+      {q:'Where is a horse’s hock?',choices:['On its hind leg','On its front leg','On its neck','On its head'],answer:0},
+      {q:'What part of a horse is measured to find its height?',choices:['The withers','The hock','The muzzle','The tail'],answer:0},
       {q:'Which is the largest organ of a horse’s body?',choices:['The liver','The skin','The lungs','The heart'],answer:1},
-      {q:'A horse whose father is a zebra is called a…',choices:['A mule','A hinny','A zorse','A zonkey'],answer:2},
-      {q:'What is the average lifespan of a well-cared-for horse?',choices:['5–10 years','25–30 years','15–20 years','50–60 years'],answer:1}
+      {q:'About how fast can a horse gallop?',choices:['5–10 mph','15–20 mph','25–30 mph','50–60 mph'],answer:2}
     ]}
   ];
   let saved; try { saved = JSON.parse(localStorage.getItem('wildflower-valley') || 'null'); } catch {}
