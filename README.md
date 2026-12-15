@@ -12,7 +12,7 @@ The home page links to `game.html` and `learn.html`. The small Menu box returns 
 - Gallop toward the river and press Space near the bank for a longer leap. Short jumps do not cross the water; an unfinished crossing returns you to the bank.
 - Scroll to zoom the 3D camera. WebGL graphics include an animated horse, textured coats, grass, woodland, water, sunlight, and shadows. The illustrated view remains available automatically if 3D cannot initialize.
 - Click and hold in the meadow to steer with a mouse or touchscreen.
-- Walk up to a person to pick up a quiet rider. Press E to let them off.
+- Walk up to a person to pick up a quiet rider. You can carry two riders at once — walk up to a second person to give them a ride too. Press E to let one off.
 - Start with 500 coins. Open the coat collection to buy and wear six horse looks; the spotted coat is free.
 - Collect meadow coins or step into the golden race ring northeast of spawn. Follow eight flags and race a deer, wolf, and rabbit to earn more coins.
 - Coins, purchased coats, selected coat, and adventure goals save in this browser. The world and collectible coins reset on reload.

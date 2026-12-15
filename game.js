@@ -104,7 +104,7 @@
   for (let i = 0; i < state.quizLevel; i++) { const reward = i < quizRounds.length ? quizRounds[i].reward : makeSurpriseCoat(i - quizRounds.length + 1).id; if (!state.owned.includes(reward)) state.owned.push(reward); }
   ensureSurpriseCoats();
   state.goals = state.goals && typeof state.goals==='object' ? state.goals : {};
-  const player = {x:1240,y:1150,dir:0,moving:0,step:0,jump:0,jumpDuration:.48,runningJump:false,safeX:1240,safeY:1150,rider:null};
+  const player = {x:1240,y:1150,dir:0,moving:0,step:0,jump:0,jumpDuration:.48,runningJump:false,safeX:1240,safeY:1150,riders:[]};
   let width=innerWidth,height=innerHeight,camera={x:player.x,y:player.y},time=0,last=0,toastUntil=0,started=false,explored=0;
   const keys = new Set(), trees=[],flowers=[],stones=[],animals=[],people=[];
   let seed=81;
@@ -164,7 +164,10 @@
       line(c,[[6,-34],[8,-22]],trim,2);ellipse(c,8,-20,3,3,'#9a9a90');
       line(c,[[-12,-34],[-14,-22]],trim,2);ellipse(c,-14,-20,3,3,'#9a9a90');
     }
-    if(rider){ellipse(c,-1,-25,16,5,'#8e6850');line(c,[[-4,-36],[4,-19],[6,-12]],'#3d5260',5);line(c,[[-4,-35],[-2,-54]],rider.color,12);ellipse(c,-1,-64,7,8,'#e1bb92');ellipse(c,-1,-70,10,3,'#655a44');line(c,[[2,-48],[13,-37],[25,-39]],'#e1bb92',3);line(c,[[13,-37],[35,-43]],'#876747',1);}
+    const riderList=Array.isArray(rider)?rider:(rider?[rider]:[]);
+    const drawRider=(p,dx,dy)=>{ellipse(c,-1+dx,-25+dy,16,5,'#8e6850');line(c,[[-4+dx,-36+dy],[4+dx,-19+dy],[6+dx,-12+dy]],'#3d5260',5);line(c,[[-4+dx,-35+dy],[-2+dx,-54+dy]],p.color,12);ellipse(c,-1+dx,-64+dy,7,8,'#e1bb92');ellipse(c,-1+dx,-70+dy,10,3,'#655a44');line(c,[[2+dx,-48+dy],[13+dx,-37+dy],[25+dx,-39+dy]],'#e1bb92',3);line(c,[[13+dx,-37+dy],[35+dx,-43+dy]],'#876747',1);};
+    if(riderList[1])drawRider(riderList[1],-18,-2);
+    if(riderList[0])drawRider(riderList[0],0,0);
     c.restore();
   }
   function person(c,p){c.save();c.translate(p.x,p.y);ellipse(c,0,4,10,4,'#35573924');line(c,[[-3,-11],[-5,2]],'#52605c',4);line(c,[[3,-11],[5,2]],'#52605c',4);line(c,[[0,-14],[0,-28]],p.color,12);line(c,[[-6,-24],[-9,-12]],'#d9b58c',3);line(c,[[6,-24],[9,-12]],'#d9b58c',3);ellipse(c,0,-38,7,8,'#e1bb92');ellipse(c,0,-44,10,3,'#806e4a');c.restore();}
@@ -220,14 +223,14 @@
       if(length&&!(race&&race.countdown>0)){dx/=length;dy/=length;const speed=player.jump>0&&player.runningJump?300:keys.has('shift')?265:150,nx=Math.max(40,Math.min(W-40,player.x+dx*speed*dt)),ny=Math.max(70,Math.min(H-40,player.y+dy*speed*dt));const leaping=player.jump>0&&player.runningJump;if(!inHome(nx,player.y)&&(leaping||!inRiver(nx,player.y)))player.x=nx;if(!inHome(player.x,ny)&&(leaping||!inRiver(player.x,ny)))player.y=ny;player.dir=Math.atan2(dy,dx);player.step+=dt*(speed/20);explored+=dt;if(explored>12)goal('explore');}
       if(player.jump>0){player.jump=Math.max(0,player.jump-dt/player.jumpDuration);if(player.jump===0){if(inRiver(player.x,player.y)){player.x=player.safeX;player.y=player.safeY;toast('Almost! Gallop toward the bank, then press Space to clear the river.');}player.runningJump=false;}}
       if(!inRiver(player.x,player.y)){player.safeX=player.x;player.safeY=player.y;}
-      for(const p of people){p.cooldown=Math.max(0,p.cooldown-dt);if(!player.rider&&p.cooldown===0&&distance(player,p)<48){player.rider=p;goal('rider');toast('A new friend! Press E whenever you want to let them off.');break;}}
+      for(const p of people){p.cooldown=Math.max(0,p.cooldown-dt);if(player.riders.length<2&&p.cooldown===0&&!player.riders.includes(p)&&distance(player,p)<48){player.riders.push(p);goal('rider');toast(player.riders.length===1?'A new friend! Find one more friend to ride too, or press E to let them off.':'Two friends are riding with you! Press E to let one off.');}}
       for(const p of pickups)if(!p.taken&&distance(p,player)<32){p.taken=true;state.coins+=10;save();toast('+10 coins · A little meadow treasure!');}
       if(!race&&time>raceCooldown&&distance(player,checkpoints[0])<42)startRace();
       if(race)updateRace(dt);
     }else player.moving=0;
     for(const a of animals){a.timer-=dt;if(a.timer<0){a.dir+=(rand()-.5)*2;a.timer=2+rand()*4;}const nx=a.x+Math.cos(a.dir)*a.speed*dt,ny=a.y+Math.sin(a.dir)*a.speed*dt;if(nx<620||nx>W-70||ny<120||ny>H-80||inRiver(nx,ny))a.dir+=Math.PI;else{a.x=nx;a.y=ny;}a.step+=dt*5;}
     camera.x+=(player.x-camera.x)*Math.min(1,dt*5);camera.y+=(player.y-camera.y)*Math.min(1,dt*5);
-    const nearHome=homes.find(h=>Math.hypot(player.x-h.x,player.y-h.y)<135);let nearby='';if(player.rider)nearby='♡ A quiet friend is riding with you · E to let them off';else if(people.some(p=>p.cooldown<=0&&distance(player,p)<150))nearby='♡ Walk up to a person to give them a ride';else if(distance(player,checkpoints[0])<180&&!race)nearby='⚑ Step into the golden ring to race · Hold Shift to gallop';else if(nearHome)nearby=nearHome.name+'’s home · A little cottage in the valley';else if(inRiver(player.x+65,player.y)||inRiver(player.x-65,player.y))nearby='Hold Shift to gallop, then Space to jump over the river!';
+    const nearHome=homes.find(h=>Math.hypot(player.x-h.x,player.y-h.y)<135);let nearby='';if(player.riders.length===2)nearby='♡ Two quiet friends are riding with you · E to let one off';else if(player.riders.length===1)nearby='♡ A quiet friend is riding with you · Find one more friend to ride too · E to let them off';else if(people.some(p=>p.cooldown<=0&&distance(player,p)<150))nearby='♡ Walk up to a person to give them a ride';else if(distance(player,checkpoints[0])<180&&!race)nearby='⚑ Step into the golden ring to race · Hold Shift to gallop';else if(nearHome)nearby=nearHome.name+'’s home · A little cottage in the valley';else if(inRiver(player.x+65,player.y)||inRiver(player.x-65,player.y))nearby='Hold Shift to gallop, then Space to jump over the river!';
     $('nearby').hidden=!nearby||paused||!!race;$('nearby').textContent=nearby;
   }
   function startRace(){race={countdown:3.2,elapsed:0,next:1,passed:0,opponents:[{type:'deer',speed:206,t:0},{type:'wolf',speed:220,t:-.08},{type:'rabbit',speed:190,t:-.14}]};$('race-hud').hidden=false;goal('race');toast('A friendly race! Follow the flags. Shift to gallop.');}
@@ -241,7 +244,7 @@
   function render(){
     if(valley3D){valley3D.render({player,coat:coats.find(c=>c.id===state.coat),saddle:saddles.find(s=>s.id===state.saddle),time,race,width,height,camera});drawMap();return;}
     ctx.clearRect(0,0,width,height);const zoom=Math.min(1.3,Math.max(.75,width/1300));ctx.save();ctx.translate(width/2,height/2);ctx.scale(zoom,zoom);ctx.translate(-camera.x,-camera.y);terrain();
-    const entities=[...trees.map(t=>({y:t.y,draw:()=>tree(ctx,t)})),...animals.map(a=>({y:a.y,draw:()=>animal(ctx,a)})),...people.filter(p=>p!==player.rider).map(p=>({y:p.y,draw:()=>person(ctx,p)})),{y:player.y,draw:()=>horse(ctx,player.x,player.y,coats.find(c=>c.id===state.coat),player.dir,player.step,player.moving,Math.sin(player.jump*Math.PI)*32,player.rider,1,saddles.find(s=>s.id===state.saddle))}];
+    const entities=[...trees.map(t=>({y:t.y,draw:()=>tree(ctx,t)})),...animals.map(a=>({y:a.y,draw:()=>animal(ctx,a)})),...people.filter(p=>!player.riders.includes(p)).map(p=>({y:p.y,draw:()=>person(ctx,p)})),{y:player.y,draw:()=>horse(ctx,player.x,player.y,coats.find(c=>c.id===state.coat),player.dir,player.step,player.moving,Math.sin(player.jump*Math.PI)*32,player.riders,1,saddles.find(s=>s.id===state.saddle))}];
     if(race)for(const a of race.opponents){const angle=Math.PI/2+Math.min(a.t,1)*TAU,op={...a,x:1920+350*Math.cos(angle),y:570+245*Math.sin(angle),dir:angle+Math.PI/2,step:time*9};entities.push({y:op.y,draw:()=>animal(ctx,op)});}
     entities.sort((a,b)=>a.y-b.y);for(const e of entities)e.draw();for(let i=0;i<18;i++){const x=(i*179+time*9)%W,y=(i*277+Math.sin(time+i)*12)%H;ellipse(ctx,x,y,2,1,'#fff2c58c');}
     ctx.restore();const vignette=ctx.createRadialGradient(width/2,height/2,Math.min(width,height)*.25,width/2,height/2,width*.8);vignette.addColorStop(0,'#e7edc500');vignette.addColorStop(1,'#294e3020');ctx.fillStyle=vignette;ctx.fillRect(0,0,width,height);drawMap();
@@ -347,7 +350,7 @@
   $('play').onclick=play;$('close-welcome').onclick=play;$('welcome').addEventListener('cancel',()=>{started=true;});$('help').onclick=()=>{keys.clear();pointer=null;$('welcome').showModal();};$('open-shop').onclick=showShop;$('fence-jump').addEventListener('click',()=>{canvas.focus();jump(true);});$('tab-coats').addEventListener('click',()=>{shopTab='coats';syncShopTab();});$('tab-saddles').addEventListener('click',()=>{shopTab='saddles';syncShopTab();});$('open-quiz').addEventListener('click',showQuiz);$('quiz-next').addEventListener('click',nextQuiz);$('quiz-restart').addEventListener('click',restartQuiz);$('close-quiz').addEventListener('click',()=>$('quiz').close());$('quiz').addEventListener('close',()=>canvas.focus());$('close-shop').onclick=()=>$('shop').close();
   for(const id of ['shop','welcome'])$(id).addEventListener('close',()=>canvas.focus());
   function jump(forceRunning){if(player.jump!==0||(race&&race.countdown>0))return;player.runningJump=(forceRunning||keys.has('shift'))&&!!player.moving;player.jumpDuration=player.runningJump?.85:.48;player.jump=1;}
-  addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','BUTTON'].includes(document.activeElement.tagName))return;const key=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(key))e.preventDefault();if($('welcome').open||$('shop').open||$('quiz').open)return;keys.add(key);if(e.repeat)return;if(key===' ')jump(false);if(key==='e'&&player.rider){const p=player.rider;p.x=Math.max(40,player.x-55);p.y=Math.min(H-40,player.y+30);p.cooldown=7;player.rider=null;toast('A lovely little ride. See you down the trail!');}if(key==='c')showShop();});
+  addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','BUTTON'].includes(document.activeElement.tagName))return;const key=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(key))e.preventDefault();if($('welcome').open||$('shop').open||$('quiz').open)return;keys.add(key);if(e.repeat)return;if(key===' ')jump(false);if(key==='e'&&player.riders.length){const p=player.riders.pop();p.x=Math.max(40,player.x-55);p.y=Math.min(H-40,player.y+30);p.cooldown=7;toast(player.riders.length?'A lovely ride! One friend is still riding with you.':'A lovely little ride. See you down the trail!');}if(key==='c')showShop();});
   addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>{keys.clear();pointer=null;});document.addEventListener('visibilitychange',()=>{keys.clear();pointer=null;});
   canvas.addEventListener('pointerdown',e=>{if(!started)return;canvas.focus();canvas.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY};});canvas.addEventListener('pointermove',e=>{if(pointer)pointer={x:e.clientX,y:e.clientY};});
   function clearPointer(){pointer=null;}canvas.addEventListener('pointerup',clearPointer);canvas.addEventListener('pointercancel',clearPointer);canvas.addEventListener('lostpointercapture',clearPointer);

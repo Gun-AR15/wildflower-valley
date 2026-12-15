@@ -29,7 +29,24 @@ test('starts with 500 coins and a white horse with black spots; draws the world'
 test('every resident has a distinct home and starts outside its front door',()=>{const g=game();assert.equal(g.homes.length,g.people.length);assert.equal(new Set(g.people.map(p=>p.home)).size,g.people.length);for(const p of g.people){assert.equal(p.x,p.home.x);assert.equal(p.y,p.home.y+90);assert.equal(p.name,p.home.name);}});
 test('horses cannot walk or jump through cottage walls',()=>{const g=game(),h=g.homes[0];g.player.x=h.x;g.player.y=h.y+70;g.keys.add('w');for(let i=0;i<8;i++)g.update(.016);assert.ok(g.player.y>=h.y+48);g.keys.add('shift');g.events.keydown({key:' ',repeat:false,preventDefault(){}});for(let i=0;i<30;i++)g.update(.016);assert.ok(g.player.y>=h.y+48);});
 test('diagonal movement is normalized and galloping is faster',()=>{const a=game(),b=game();const x=a.player.x,y=a.player.y;a.keys.add('d');a.update(1);b.keys.add('d');b.keys.add('s');b.update(1);assert.ok(Math.abs(Math.hypot(b.player.x-x,b.player.y-y)-150)<.01);assert.equal(a.player.x-x,150);const before=a.player.x;a.keys.add('shift');a.update(1);assert.equal(a.player.x-before,265);});
-test('rider automatically mounts, E dismounts, and cooldown prevents immediate remount',()=>{const g=game(),p=g.people[0];g.player.x=p.x;g.player.y=p.y;g.update(.016);assert.equal(g.player.rider,p);assert.ok(g.state.goals.rider);g.events.keydown({key:'e',repeat:false,preventDefault(){}});assert.equal(g.player.rider,null);g.player.x=p.x;g.player.y=p.y;g.update(.016);assert.equal(g.player.rider,null);});
+test('two riders can mount, E lets one off, and cooldown prevents immediate remount',()=>{
+  const g=game(),p=g.people[0],q=g.people[1];
+  g.player.x=p.x;g.player.y=p.y;g.update(.016);
+  assert.equal(g.player.riders.length,1);assert.equal(g.player.riders[0],p);assert.ok(g.state.goals.rider);
+  g.player.x=q.x;g.player.y=q.y;g.update(.016);
+  assert.equal(g.player.riders.length,2);assert.equal(g.player.riders[1],q);
+  const r=g.people[2];g.player.x=r.x;g.player.y=r.y;g.update(.016);
+  assert.equal(g.player.riders.length,2);assert.ok(!g.player.riders.includes(r));
+  g.events.keydown({key:'e',repeat:false,preventDefault(){}});
+  assert.equal(g.player.riders.length,1);assert.equal(g.player.riders[0],p);
+  g.events.keydown({key:'e',repeat:false,preventDefault(){}});
+  assert.equal(g.player.riders.length,0);
+  g.player.x=q.x;g.player.y=q.y;g.update(.016);
+  assert.ok(!g.player.riders.includes(q));
+  for(let i=0;i<500;i++)g.update(.016);
+  g.update(.016);
+  assert.ok(g.player.riders.includes(q));
+});
 test('coin pickups pay once per world visit',()=>{const g=game(),p=g.pickups[0];g.player.x=p.x;g.player.y=p.y;g.update(.016);const balance=g.state.coins;assert.ok(balance>=510);g.update(.016);assert.equal(g.state.coins,balance);});
 test('race countdown freezes movement, eight ordered flags pay a reward once',()=>{const g=game();g.player.x=g.checkpoints[0].x;g.player.y=g.checkpoints[0].y;g.update(.01);assert.ok(g.getRace());const x=g.player.x;g.keys.add('d');g.update(.1);assert.equal(g.player.x,x);g.keys.clear();for(let i=0;i<40;i++)g.update(.1);const before=g.state.coins;for(const index of [1,2,3,4,5,6,7,0]){g.player.x=g.checkpoints[index].x;g.player.y=g.checkpoints[index].y;g.update(.016);}assert.equal(g.getRace(),null);assert.ok(g.state.coins>=before+100);const finish=g.state.coins;g.update(.016);assert.equal(g.state.coins,finish);});
 test('shop purchases persist; owned coats equip for free; unaffordable coats are disabled',()=>{const g=game();g.showShop();let cards=g.elements.get('coats').children;cards[1].children[3].dispatch('click');assert.equal(g.state.coins,350);assert.equal(g.state.coat,'chestnut');cards=g.elements.get('coats').children;cards[5].children[3].dispatch('click');assert.equal(g.state.coins,0);cards=g.elements.get('coats').children;assert.equal(cards[2].children[3].disabled,true);cards[0].children[3].dispatch('click');assert.equal(g.state.coat,'spots');assert.equal(g.state.coins,0);const reload=game(g.storage.get('wildflower-valley'));assert.equal(reload.state.coins,0);assert.ok(reload.state.owned.includes('chestnut'));assert.equal(reload.state.coat,'spots');});
